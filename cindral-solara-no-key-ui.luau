@@ -73,7 +73,7 @@ do
         and shared.cindral_running == game.JobId then
         pcall(function()
             game:GetService("StarterGui"):SetCore("SendNotification", {
-                Title = "Cindral", Text = "Already running in this server.", Duration = 5,
+                Title = "nosleep.gg", Text = "Already running in this server.", Duration = 5,
             })
         end)
         return
