@@ -27317,6 +27317,9 @@ local function build_ui(UI)
 
     -- ---- Profile ----
     local ptab = window:MakeTab({ Name = "Profile" })
+    local profile_page = ptab._host.Parent
+    profile_page.ScrollingEnabled = false
+    profile_page.ScrollBarThickness = 0
     local prof = ptab:AddSection({ Name = "Profile" })
     ui.profile_status = prof:AddLabel("\u{25CF} Idle")
     local lp = Players.LocalPlayer
@@ -27371,11 +27374,9 @@ local function build_ui(UI)
                 end,
             })
         end
-        -- Decorative profile mascot stays fixed at the bottom of the window.
-        -- Keep it outside the scrolling Profile page so it cannot scroll away.
+        -- Decorative profile mascot stays at the bottom of the window.
         local mascot_asset = load_embedded("nosleep-mascot.png", MASCOT_B64)
         if mascot_asset then
-            local profile_page = ptab._host.Parent
             local window_root = window:Root():FindFirstChild("Window")
             local mascot_space = Instance.new("Frame")
             mascot_space.Name = "ProfileMascotSpace"
@@ -27398,8 +27399,8 @@ local function build_ui(UI)
             mascot.Position = UDim2.new(0.5, 0, 1, 35)
             mascot.Size = UDim2.fromOffset(300, 300)
             mascot.Image = mascot_asset
-            mascot.ImageColor3 = Color3.fromRGB(125, 141, 177)
-            mascot.ImageTransparency = 0.42
+            mascot.ImageColor3 = Color3.fromRGB(145, 160, 197)
+            mascot.ImageTransparency = 0.5
             mascot.ScaleType = Enum.ScaleType.Fit
             mascot.ZIndex = 2
             mascot.Parent = mascot_space
