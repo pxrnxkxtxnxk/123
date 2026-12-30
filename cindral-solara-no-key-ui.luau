@@ -27378,7 +27378,7 @@ local function build_ui(UI)
             local mascot_space = Instance.new("Frame")
             mascot_space.Name = "ProfileMascotSpace"
             mascot_space.BackgroundTransparency = 1
-            mascot_space.Size = UDim2.new(1, 0, 0, 300)
+            mascot_space.Size = UDim2.new(1, 0, 0, 320)
             mascot_space.ClipsDescendants = true
             mascot_space.LayoutOrder = 100
             mascot_space.Parent = groups._host.Parent.Parent
@@ -27387,11 +27387,11 @@ local function build_ui(UI)
             mascot.Name = "ProfileMascot"
             mascot.BackgroundTransparency = 1
             mascot.AnchorPoint = Vector2.new(0.5, 1)
-            mascot.Position = UDim2.new(0.5, 0, 1, 18)
-            mascot.Size = UDim2.new(1, -12, 0, 310)
+            mascot.Position = UDim2.new(0.5, 0, 1, 85)
+            mascot.Size = UDim2.new(1, -8, 0, 320)
             mascot.Image = mascot_asset
-            mascot.ImageColor3 = Color3.fromRGB(145, 160, 197)
-            mascot.ImageTransparency = 0.22
+            mascot.ImageColor3 = Color3.fromRGB(125, 141, 177)
+            mascot.ImageTransparency = 0.26
             mascot.ScaleType = Enum.ScaleType.Fit
             mascot.Parent = mascot_space
         end
