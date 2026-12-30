@@ -168,6 +168,10 @@ local UI_RU = {
     ["Settings"] = "Настройки", ["Utilities"] = "Утилиты",
     ["Save"] = "Сохранить", ["Cancel"] = "Отмена",
     ["MENU"] = "МЕНЮ", ["Solara edition"] = "Версия для Solara",
+    ["Server: unknown"] = "Сервер: неизвестно", ["Server: public"] = "Сервер: публичный",
+    ["Server: reserved server"] = "Сервер: зарезервированный",
+    ["Server: your private server"] = "Сервер: твой приватный",
+    ["Server: another player's private server"] = "Сервер: чужой приватный",
     ["PREMIUM VERSION"] = "ПРЕМИУМ", ["TOWER ORDER"] = "ПОРЯДОК БАШЕН",
     ["NEXT TOWERS"] = "СЛЕДУЮЩИЕ БАШНИ", ["AUTO"] = "АВТО",
     ["AUTO SELL TOWERS"] = "АВТОПРОДАЖА БАШЕН", ["ARCADE"] = "АРКАДА",
@@ -2516,7 +2520,7 @@ local config = {
     self_file     = "cindral-stable.luau",
     -- optional: a raw link to this script (GitHub raw, pastebin raw...). When no saved
     -- copy is found, the next server loads it from here instead. nil = not used.
-    self_url      = nil,  -- save the script under this name to survive teleports
+    self_url      = "https://raw.githubusercontent.com/pxrnxkxtxnxk/123/main/cindral-solara-no-key-ui.luau",
 
     -- PlayerGui label holding the wave number. nil = find the first label whose text
     -- reads "Wave <n>"; set a full path here if that picks the wrong one.
@@ -4355,13 +4359,13 @@ local function try_override(name)
     repeat
         for _, e in ipairs(offered_maps() or {}) do
             if misc.same_map(e.map, name) then
-                send_votes(e.map, e.position + Vector3.new(0, config.vote.y_offset, 0))
-                return true
+                local voted = send_votes(e.map, e.position + Vector3.new(0, config.vote.y_offset, 0))
+                return voted == true
             end
         end
         task.wait()
     until os.clock() > deadline or not misc.resolve_any(config.intermission, config.intermission_alt)
-    return true
+    return false
 end
 
 -- votes for `name` on whichever board shows it; re-rolls when it is not offered
@@ -15630,17 +15634,23 @@ local function find_self_file()
         table.concat(seen, ", "), #top > #seen and ", ..." or "")
 end
 
--- the snippet the next server runs. Check and mark happen together, before anything
--- can wait, so copies started at the same moment cannot both pass.
+-- Loading and running markers are separate, including across teleports.
 -- the queued copy first reads the saved settings: with Auto Load turned off after
 -- it was queued, it does nothing (a queued script cannot be taken back)
 local function self_loader_snippet(load_expr)
     local off_check = ('local okf, raw = pcall(readfile, %q) '
         .. 'if okf and type(raw) == "string" and raw:find(\'"auto_load":false\', 1, true) then return end ')
         :format(config.settings_file)
-    return ('do local g = getgenv and getgenv() if g and g.cindral_running == game.JobId then return end '
+    return ('do if not game:IsLoaded() then game.Loaded:Wait() end '
         .. off_check
-        .. 'if g then g.cindral_running = game.JobId end %s end'):format(load_expr)
+        .. 'local g if type(getgenv) == "function" then local ok, value = pcall(getgenv) '
+        .. 'if ok and type(value) == "table" then g = value end end '
+        .. 'local id = game.JobId if g and (g.cindral_running == id or g.cindral_loading_job == id) then return end '
+        .. 'if g then g.cindral_loading_job = id end '
+        .. 'local ok, err = pcall(function() %s end) '
+        .. 'if g and g.cindral_loading_job == id then g.cindral_loading_job = nil end '
+        .. 'if not ok then if g and g.cindral_running == id then g.cindral_running = nil end '
+        .. 'warn("nosleep.gg auto load: " .. tostring(err)) end end'):format(load_expr)
 end
 
 local function queue_self()
@@ -15648,6 +15658,14 @@ local function queue_self()
     if not env.queue_on_teleport then return "teleports: executor has no queue_on_teleport" end
     -- once per server: every queued copy would start in the next server
     if state.self_queued then return "teleports: already set to re-run after teleporting" end
+    -- Always use the current GitHub version; a saved workspace copy may be old.
+    if type(config.self_url) == "string" and config.self_url ~= "" then
+        local ok, result = pcall(env.queue_on_teleport,
+            self_loader_snippet(('loadstring(game:HttpGet(%q))()'):format(config.self_url)))
+        if not ok or result == false then return "teleports: failed to queue: " .. tostring(result) end
+        state.self_queued = true
+        return "teleports: will re-run after teleporting (from the web link)"
+    end
     local file, why = find_self_file()
     if not file then
         if type(config.self_url) == "string" and config.self_url ~= "" then
@@ -15673,6 +15691,8 @@ local function set_enabled(on)
         stop_run("Idle")
         return true
     end
+    local queued = queue_self()
+    say((queued:gsub("^teleports:", "Auto load:")))
     local ok, err = start_run()
     if not ok then
         state.enabled = false
@@ -15681,7 +15701,6 @@ local function set_enabled(on)
         say(err)
         return false, err
     end
-    say(queue_self())
     return true
 end
 
@@ -18303,7 +18322,7 @@ end
 -- name, on this screen only (for videos and screenshots). Only texts are changed, never
 -- the player itself, and every text gets its own back when it is switched off.
 -- ---------------------------------------------------------------------------
-misc.SPOOF_DEFAULT = "CindralUser"
+misc.SPOOF_DEFAULT = "nosleepuser"
 misc.spoof = { was = setmetatable({}, { __mode = "k" }), wrote = setmetatable({}, { __mode = "k" }), conns = {}, active = false }
 
 -- pure: text with every name in `names` replaced; a name made of plain letters only as
@@ -19016,7 +19035,14 @@ end
 --   Wretched Front - whichmap_probe 2026-12-21: 25 nodes, first (-1.71, 1.43, -57.69)
 -- ---------------------------------------------------------------------------
 misc.MAPS_FILE = "cindral_maps.json"
-misc.map_prints = { ["25@-1.5,1.5,-57.5"] = "Wretched Front" }
+-- Additional fingerprints from the user's saved map list; game updates can change them.
+misc.map_prints = {
+    ["25@-1.5,1.5,-57.5"] = "Wretched Front",
+    ["29@7,1,-42"] = "Grass Isle",
+    ["30@11,1,47.5"] = "Fungi Island",
+    ["26@-8.5,4,58"] = "Portland",
+    ["12@21.5,0,-4.5"] = "Retro Lighthouse",
+}
 misc.map_prints_loaded = false
 
 function misc.map_print()
@@ -20536,15 +20562,18 @@ function misc.progress_match_step()
     if strat then
         -- play the farm strategy once per match; it readies and skips by itself
         if not p.run_started and not p.lost_at then
+            if os.clock() < (p.run_retry_at or 0) then return end
             local chosen, map = misc.progress_pick(p)
             if not chosen then return p.boards_loading == true end    -- still choosing a map
             strat = chosen
             p.farm_map, p.farm_strat = map, chosen
-            p.run_started = true
             local ok, why = start_run(strat)
             if ok then
+                p.run_started = true
+                p.run_retry_at = nil
                 progress_say(misc.coins_on() and "Running Coin farm" or misc.progress_title())
             else
+                p.run_retry_at = os.clock() + 3
                 progress_say(("cannot play %s: %s"):format(strat, tostring(why)))
             end
         end
@@ -21752,6 +21781,22 @@ local function build_ui(UI)
     local INK = UI.Theme.ink       -- dark text on the white button
     ui.profile_header = prof:AddProfileHeader({ UserId = lp and lp.UserId, Name = lp and lp.DisplayName or "?", Handle = lp and lp.Name })
     ui.profile_filled = lp ~= nil
+    local server_ok, private_id, owner_id = pcall(function()
+        return game.PrivateServerId, game.PrivateServerOwnerId
+    end)
+    local server_label = "Server: unknown"
+    if server_ok and type(private_id) == "string" and type(owner_id) == "number" then
+        if private_id == "" then
+            server_label = "Server: public"
+        elseif owner_id == 0 then
+            server_label = "Server: reserved server"
+        elseif lp and owner_id == lp.UserId then
+            server_label = "Server: your private server"
+        else
+            server_label = "Server: another player's private server"
+        end
+    end
+    prof:AddLabel(server_label)
     ui.profile = {
         wins   = prof:AddStat({ Name = "Wins", Icon = load_stat_icon("wins") }),
         losses = prof:AddStat({ Name = "Losses", Icon = load_stat_icon("losses") }),
@@ -22684,6 +22729,8 @@ end
 say(("ready in place %s (%s). INSERT toggles the window.")
     :format(tostring(game.PlaceId), phase() or "unknown place"))
 
+-- Queue before any automation can leave this server.
+say((queue_self():gsub("^teleports:", "Auto load:")))
 misc.start_anti_afk()
 misc.start_utilities()
 misc.start_auto_modifiers()
@@ -22709,8 +22756,6 @@ misc.start_restart_watch()
 misc.start_map_learning()
 misc.start_earn_lobby()
 misc.start_progress()
--- built-in auto load: always come back after a teleport (needs cindral.luau saved)
-say(queue_self())
 misc.splash_close(splash, function()
     if splash and splash.menu_gui then splash.menu_gui.Enabled = true end
 end)
