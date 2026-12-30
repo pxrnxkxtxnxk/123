@@ -27378,7 +27378,7 @@ local function build_ui(UI)
             local mascot_space = Instance.new("Frame")
             mascot_space.Name = "ProfileMascotSpace"
             mascot_space.BackgroundTransparency = 1
-            mascot_space.Size = UDim2.new(1, 0, 0, 320)
+            mascot_space.Size = UDim2.new(1, 0, 0, 260)
             mascot_space.ClipsDescendants = true
             mascot_space.LayoutOrder = 100
             mascot_space.Parent = groups._host.Parent.Parent
@@ -27386,9 +27386,9 @@ local function build_ui(UI)
             local mascot = Instance.new("ImageLabel")
             mascot.Name = "ProfileMascot"
             mascot.BackgroundTransparency = 1
-            mascot.AnchorPoint = Vector2.new(1, 1)
-            mascot.Position = UDim2.new(1, 8, 1, 70)
-            mascot.Size = UDim2.fromOffset(350, 350)
+            mascot.AnchorPoint = Vector2.new(0.5, 1)
+            mascot.Position = UDim2.new(0.5, 0, 1, 0)
+            mascot.Size = UDim2.fromOffset(260, 260)
             mascot.Image = mascot_asset
             mascot.ImageColor3 = Color3.fromRGB(145, 160, 197)
             mascot.ImageTransparency = 0.22
@@ -28383,7 +28383,4 @@ do
             list   = list_strategies,
             record = start_recording,
             stop_recording = function(name) return stop_recording(name or "Strat") end,
-        }
-    end
-end
-
+        
