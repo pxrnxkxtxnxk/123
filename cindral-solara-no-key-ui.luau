@@ -27371,28 +27371,37 @@ local function build_ui(UI)
                 end,
             })
         end
-        -- Decorative profile mascot: follows the right column below Socials.
-        -- It has no input handling, so the link buttons remain unobstructed.
+        -- Decorative profile mascot stays fixed at the bottom of the window.
+        -- Keep it outside the scrolling Profile page so it cannot scroll away.
         local mascot_asset = load_embedded("nosleep-mascot.png", MASCOT_B64)
         if mascot_asset then
+            local profile_page = ptab._host.Parent
+            local window_root = window:Root():FindFirstChild("Window")
             local mascot_space = Instance.new("Frame")
             mascot_space.Name = "ProfileMascotSpace"
             mascot_space.BackgroundTransparency = 1
-            mascot_space.Size = UDim2.new(1, 0, 0, 320)
+            mascot_space.AnchorPoint = Vector2.new(1, 1)
+            mascot_space.Position = UDim2.new(1, -24, 1, 0)
+            mascot_space.Size = UDim2.fromOffset(302, 265)
             mascot_space.ClipsDescendants = true
-            mascot_space.LayoutOrder = 100
-            mascot_space.Parent = groups._host.Parent.Parent
+            mascot_space.Visible = profile_page.Visible
+            mascot_space.ZIndex = 2
+            mascot_space.Parent = window_root
+            profile_page:GetPropertyChangedSignal("Visible"):Connect(function()
+                mascot_space.Visible = profile_page.Visible
+            end)
 
             local mascot = Instance.new("ImageLabel")
             mascot.Name = "ProfileMascot"
             mascot.BackgroundTransparency = 1
             mascot.AnchorPoint = Vector2.new(0.5, 1)
-            mascot.Position = UDim2.new(0.5, 0, 1, 40)
-            mascot.Size = UDim2.new(1, -8, 0, 320)
+            mascot.Position = UDim2.new(0.5, 0, 1, 35)
+            mascot.Size = UDim2.fromOffset(300, 300)
             mascot.Image = mascot_asset
             mascot.ImageColor3 = Color3.fromRGB(125, 141, 177)
-            mascot.ImageTransparency = 0.26
+            mascot.ImageTransparency = 0.42
             mascot.ScaleType = Enum.ScaleType.Fit
+            mascot.ZIndex = 2
             mascot.Parent = mascot_space
         end
     end
