@@ -697,31 +697,58 @@ local function create_plunder_ui(scale)
         local finger = math.max(scale, 0.8) / scale
         mini.Size = UDim2.fromOffset(52 * finger, 52 * finger)
         mini.BackgroundColor3 = THEME.panel
+        mini.BackgroundTransparency = 0.87
         mini.AutoButtonColor = false
         mini.Text = ""
         mini.Visible = false
         mini.Parent = gui
         corner(mini, 12)
-        local miniStroke = stroke(mini, THEME.stroke, 1, 0.1)
+        local miniStroke = stroke(mini, THEME.text, 1.5, 0.08)
         local miniIcon = Instance.new("Frame")
         miniIcon.BackgroundTransparency = 1
         miniIcon.AnchorPoint = Vector2.new(0.5, 0.5)
         miniIcon.Position = UDim2.fromScale(0.5, 0.5)
-        local mini_w = (icon_w > 28 and 44 or 32) * finger
+        local mini_w = 40 * finger
         miniIcon.Size = UDim2.fromOffset(mini_w, mini_w)
         miniIcon.Parent = mini
-        if type(cfg.Icon) == "string" and cfg.Icon ~= "" then
-            local img = Instance.new("ImageLabel")
-            img.BackgroundTransparency = 1
-            img.Size = UDim2.fromScale(1, 1)
-            img.Image = cfg.Icon
-            img.ScaleType = Enum.ScaleType.Fit
-            img.Parent = miniIcon
-        else
-            local mark = label(miniIcon, "NS", 16, THEME.text, true)
-            mark.TextXAlignment = Enum.TextXAlignment.Center
-            mark.Size = UDim2.fromScale(1, 1)
+        local ring = Instance.new("Frame")
+        ring.AnchorPoint = Vector2.new(0.5, 0.5)
+        ring.Position = UDim2.fromScale(0.5, 0.5)
+        ring.Size = UDim2.fromScale(0.87, 0.87)
+        ring.BackgroundTransparency = 1
+        ring.Parent = miniIcon
+        corner(ring, 100)
+        stroke(ring, THEME.accent, 3 * finger, 0)
+        local function bed_part(x, y, w, h, round)
+            local part = Instance.new("Frame")
+            part.Position = UDim2.fromScale(x, y)
+            part.Size = UDim2.fromScale(w, h)
+            part.BackgroundColor3 = THEME.text
+            part.BorderSizePixel = 0
+            part.Parent = miniIcon
+            if round then corner(part, 100) end
+            return part
         end
+        bed_part(0.27, 0.48, 0.16, 0.16, true)  -- head
+        bed_part(0.45, 0.50, 0.30, 0.13, true)  -- sleeper
+        bed_part(0.23, 0.64, 0.57, 0.09, false) -- bed
+        bed_part(0.21, 0.46, 0.07, 0.31, true)  -- left post
+        bed_part(0.76, 0.57, 0.07, 0.20, true)  -- right post
+        local z = label(miniIcon, "z", 10, THEME.text, true)
+        z.Position = UDim2.fromScale(0.50, 0.23)
+        z.Size = UDim2.fromScale(0.20, 0.18)
+        local z2 = label(miniIcon, "z", 11, THEME.text, true)
+        z2.Position = UDim2.fromScale(0.65, 0.13)
+        z2.Size = UDim2.fromScale(0.20, 0.18)
+        local slash = Instance.new("Frame")
+        slash.AnchorPoint = Vector2.new(0.5, 0.5)
+        slash.Position = UDim2.fromScale(0.5, 0.5)
+        slash.Size = UDim2.new(1, 0, 0, 5 * finger)
+        slash.Rotation = -45
+        slash.BackgroundColor3 = THEME.accent
+        slash.BorderSizePixel = 0
+        slash.Parent = miniIcon
+        corner(slash, 100)
 
         local closeBtn = Instance.new("TextButton")
         closeBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -874,13 +901,11 @@ local function create_plunder_ui(scale)
             timerPill.TextColor3 = color or THEME.dim
             timerPill.Size = UDim2.fromOffset(#text * 7 + 22, 22)
         end
-        -- colours the outline of the window and of its minimized icon; nil = the default
+        -- The floating button keeps its white border even when a farm is active.
         function window:SetOutline(color)
-            for _, s in ipairs({ rootStroke, miniStroke }) do
-                s.Color = color or THEME.stroke
-                s.Thickness = color and 2 or 1
-                s.Transparency = color and 0 or 0.1
-            end
+            rootStroke.Color = color or THEME.stroke
+            rootStroke.Thickness = color and 2 or 1
+            rootStroke.Transparency = color and 0 or 0.1
         end
         function window:IsOpen() return state.open end
         function window:MakeTab(tabCfg) return UI:MakeTab(tabCfg) end
