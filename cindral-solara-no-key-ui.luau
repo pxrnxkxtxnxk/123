@@ -19664,7 +19664,8 @@ end
 -- the player itself, and every text gets its own back when it is switched off.
 -- ---------------------------------------------------------------------------
 misc.SPOOF_DEFAULT = "nosleepuser"
-misc.spoof = { was = setmetatable({}, { __mode = "k" }), wrote = setmetatable({}, { __mode = "k" }), conns = {}, active = false }
+misc.spoof = { was = setmetatable({}, { __mode = "k" }), wrote = setmetatable({}, { __mode = "k" }),
+    watched = setmetatable({}, { __mode = "k" }), conns = {}, active = false }
 
 -- pure: text with every name in `names` replaced; a name made of plain letters only as
 -- a whole word, so "Leo" leaves "Leopard" alone
@@ -19708,6 +19709,25 @@ function misc.spoof_label(d)
     end
 end
 
+-- TDS can parent the overhead BillboardGui outside the character. Watch its
+-- labels even if the game fills in the name after creating the GUI.
+function misc.spoof_overhead(d)
+    if d:IsA("BillboardGui") then
+        for _, child in ipairs(d:GetDescendants()) do misc.spoof_overhead(child) end
+        return
+    end
+    if not (d:IsA("TextLabel") or d:IsA("TextButton")) then return end
+    if not d:FindFirstAncestorOfClass("BillboardGui") then return end
+    local s = misc.spoof
+    if not s.watched[d] then
+        s.watched[d] = true
+        s.conns[#s.conns + 1] = d:GetPropertyChangedSignal("Text"):Connect(function()
+            if s.active then misc.spoof_label(d) end
+        end)
+    end
+    misc.spoof_label(d)
+end
+
 -- where names are shown: the game's screens, the player list, Cindral itself, and the
 -- signs over the own character
 function misc.spoof_roots()
@@ -19737,8 +19757,16 @@ function misc.spoof_scan()
     pcall(function()
         local hum = Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
         local new = state.spoof_name or misc.SPOOF_DEFAULT
+        local s = misc.spoof
+        if hum and not s.watched[hum] then
+            s.watched[hum] = true
+            s.conns[#s.conns + 1] = hum:GetPropertyChangedSignal("DisplayName"):Connect(function()
+                local wanted = state.spoof_name or misc.SPOOF_DEFAULT
+                if s.active and hum.DisplayName ~= wanted then hum.DisplayName = wanted end
+            end)
+        end
         if hum and hum.DisplayName ~= new then
-            if misc.spoof.was[hum] == nil then misc.spoof.was[hum] = hum.DisplayName end
+            if s.was[hum] == nil then s.was[hum] = hum.DisplayName end
             hum.DisplayName = new
         end
     end)
@@ -19755,6 +19783,7 @@ function misc.spoof_restore()
         end)
     end
     s.was, s.wrote = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+    s.watched = setmetatable({}, { __mode = "k" })
 end
 
 -- applies the toggle and the name; called when either changes
@@ -19770,6 +19799,25 @@ function misc.set_spoof()
             task.defer(function() if s.active and s.run == run_no then misc.spoof_label(d) end end)
         end)
     end)
+    local function watch_overheads(root)
+        pcall(function()
+            s.conns[#s.conns + 1] = root.DescendantAdded:Connect(function(d)
+                task.defer(function()
+                    if s.active and s.run == run_no then pcall(misc.spoof_overhead, d) end
+                end)
+            end)
+        end)
+        task.spawn(function()
+            local ok, all = pcall(function() return root:GetDescendants() end)
+            for i, d in ipairs(ok and all or {}) do
+                if not s.active or s.run ~= run_no then return end
+                pcall(misc.spoof_overhead, d)
+                if i % 1500 == 0 then task.wait() end
+            end
+        end)
+    end
+    watch_overheads(workspace)
+    watch_overheads(game:GetService("CoreGui"))
     task.spawn(function()
         while s.active and s.run == run_no do
             pcall(misc.spoof_scan)
