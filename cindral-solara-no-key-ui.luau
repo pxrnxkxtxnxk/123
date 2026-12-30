@@ -253,6 +253,7 @@ local UI_RU = {
     ["Auto Open Consumable Crates"] = "Открывать ящики", ["Auto Claim Achievements"] = "Забирать достижения",
     ["Pickup Method"] = "Способ сбора", ["Pathfinding"] = "По пути", ["Instant"] = "Мгновенно",
     ["Choose how pickups are collected."] = "Выбери способ сбора предметов.",
+    ["Show or hide nosleepboy in the profile."] = "Показывает или скрывает nosleepboy в профиле.",
     ["Auto Collect Pickups"] = "Автосбор предметов", ["Collects Logbooks and event currency."] = "Собирает записи и валюту событий.",
     ["Username Spoof"] = "Подмена имени", ["Custom Username"] = "Своё имя",
     ["Hides your name on your own screen, nametag included."] = "Скрывает твоё имя на твоём экране.",
@@ -2958,7 +2959,7 @@ function misc.log_file(name, text)
 end
 local state = { status = "Idle", note = "", selected = nil, enabled = false, restart = false, restart_match = true, modifiers = {},
     progress_mode = "None", progress_on = false, ui_language = "ru", gui_dark = false, gui_blur = false,
-    gui_particles = false, gui_particle_style = "Snow",
+    gui_particles = false, gui_particle_style = "Snow", gui_nosleepboy = true,
                 editing = nil, pending_delete = nil, pending_at = 0 }
 
 -- ---------------------------------------------------------------------------
@@ -6386,6 +6387,7 @@ local function save_settings()
             selected = state.selected, enabled = state.enabled, restart = state.restart,
             ui_language = state.ui_language, gui_dark = state.gui_dark, gui_blur = state.gui_blur,
             gui_particles = state.gui_particles, gui_particle_style = state.gui_particle_style,
+            gui_nosleepboy = state.gui_nosleepboy,
             anti_lag = state.anti_lag, black_screen = state.black_screen,
             modifiers = state.modifiers, auto_modifiers = state.auto_modifiers,
             progress_mode = state.progress_mode, progress_on = state.progress_on, progress_stage2 = state.progress_stage2, progress_stage3 = state.progress_stage3,
@@ -6424,6 +6426,7 @@ local function load_settings()
     state.gui_dark = data.gui_dark == true
     state.gui_blur = data.gui_blur == true
     state.gui_particles = data.gui_particles == true
+    state.gui_nosleepboy = data.gui_nosleepboy ~= false
     state.gui_particle_style = (data.gui_particle_style == "Sakura" or data.gui_particle_style == "Rain")
         and data.gui_particle_style or "Snow"
     state.enabled  = data.enabled == true
@@ -27421,12 +27424,13 @@ local function build_ui(UI)
             mascot_space.Position = UDim2.new(1, -24, 1, 0)
             mascot_space.Size = UDim2.fromOffset(302, 265)
             mascot_space.ClipsDescendants = true
-            mascot_space.Visible = profile_page.Visible
+            mascot_space.Visible = state.gui_nosleepboy and profile_page.Visible
             mascot_space.ZIndex = 2
             mascot_space.Parent = window_root
-            profile_page:GetPropertyChangedSignal("Visible"):Connect(function()
-                mascot_space.Visible = profile_page.Visible
-            end)
+            ui.mascot_refresh = function()
+                mascot_space.Visible = state.gui_nosleepboy and profile_page.Visible
+            end
+            profile_page:GetPropertyChangedSignal("Visible"):Connect(ui.mascot_refresh)
 
             local mascot = Instance.new("ImageLabel")
             mascot.Name = "ProfileMascot"
@@ -28177,6 +28181,15 @@ local function build_ui(UI)
             state.ui_language = v == "Russian" and "ru" or "en"
             save_settings()
             UI:SetLanguage(state.ui_language)
+        end,
+    })
+    guiSection:AddToggle({
+        Name = "nosleepboy", Default = state.gui_nosleepboy,
+        Description = "Show or hide nosleepboy in the profile.",
+        Callback = function(v)
+            state.gui_nosleepboy = v
+            save_settings()
+            if ui.mascot_refresh then ui.mascot_refresh() end
         end,
     })
     -- All background visuals are local to the open menu.
