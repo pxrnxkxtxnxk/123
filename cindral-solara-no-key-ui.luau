@@ -1033,24 +1033,28 @@ local function create_plunder_ui(scale)
     -- avatar, display name and @username in one row. cfg: UserId, Name, Handle
     function Elements:AddProfileHeader(cfg)
         cfg = cfg or {}
-        local row = makeRow(self._host, "", 52)
+        local row = makeRow(self._host, "", 62)
+        row.BackgroundColor3 = THEME.raised
+        corner(row, 8)
+        stroke(row, THEME.stroke, 1, 0.1)
         local avatar = Instance.new("ImageLabel")
         avatar.BackgroundColor3 = THEME.bg
-        avatar.Position = UDim2.fromOffset(8, 8)
-        avatar.Size = UDim2.fromOffset(36, 36)
+        avatar.Position = UDim2.fromOffset(9, 9)
+        avatar.Size = UDim2.fromOffset(44, 44)
         avatar.ScaleType = Enum.ScaleType.Crop
         if cfg.UserId then
             avatar.Image = ("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"):format(cfg.UserId)
         end
         avatar.Parent = row
-        corner(avatar, 6)
+        corner(avatar, 9)
+        stroke(avatar, THEME.accent, 1.5, 0.15)
         local name = label(row, tostring(cfg.Name or ""), 14, THEME.text, true)
-        name.Position = UDim2.fromOffset(54, 8)
-        name.Size = UDim2.new(1, -64, 0, 18)
+        name.Position = UDim2.fromOffset(64, 12)
+        name.Size = UDim2.new(1, -74, 0, 19)
         name.TextTruncate = Enum.TextTruncate.AtEnd
         local handle = label(row, cfg.Handle and ("@" .. tostring(cfg.Handle)) or "", 11, THEME.dim)
-        handle.Position = UDim2.fromOffset(54, 27)
-        handle.Size = UDim2.new(1, -64, 0, 16)
+        handle.Position = UDim2.fromOffset(64, 33)
+        handle.Size = UDim2.new(1, -74, 0, 16)
         handle.TextTruncate = Enum.TextTruncate.AtEnd
         local obj = {}
         function obj:SetName(text) name.Text = tostring(text or "") end
@@ -1069,37 +1073,37 @@ local function create_plunder_ui(scale)
     -- cfg.Icon: an image asset shown right after the name
     function Elements:AddStat(cfg)
         cfg = cfg or {}
-        local row, name = makeRow(self._host, cfg.Name or "Stat")
+        local row, name = makeRow(self._host, cfg.Name or "Stat", 39)
+        row.BackgroundColor3 = THEME.raised
+        name.Position = UDim2.new(0, 42, 0, 0)
+        name.Size = UDim2.new(1, -120, 1, 0)
         name.Font = FONT
         if type(cfg.Icon) == "string" and cfg.Icon ~= "" then
+            local iconBack = Instance.new("Frame")
+            iconBack.Position = UDim2.fromOffset(7, 6)
+            iconBack.Size = UDim2.fromOffset(27, 27)
+            iconBack.BackgroundColor3 = Color3.fromRGB(34, 48, 86)
+            iconBack.BorderSizePixel = 0
+            iconBack.Parent = row
+            corner(iconBack, 6)
+            stroke(iconBack, Color3.fromRGB(65, 87, 141), 1, 0.35)
             local icon = Instance.new("ImageLabel")
             icon.BackgroundTransparency = 1
-            icon.AnchorPoint = Vector2.new(0, 0.5)
-            icon.Size = UDim2.fromOffset(18, 18)
+            icon.Position = UDim2.fromOffset(4, 4)
+            icon.Size = UDim2.fromOffset(19, 19)
             icon.Image = cfg.Icon
+            icon.ImageColor3 = Color3.fromRGB(93, 125, 196)
             icon.ScaleType = Enum.ScaleType.Fit
-            icon.Parent = row
-            -- measured with the label's own font; TextBounds alone can be read while a
-            -- narrower fallback font is still showing, which put the icon on the text
-            local text_service = game:GetService("TextService")
-            local function place()
-                local w = name.TextBounds.X
-                pcall(function()
-                    local size = text_service:GetTextSize(name.Text, name.TextSize, name.Font, Vector2.new(1000, 100))
-                    if size.X > w then w = size.X end
-                end)
-                icon.Position = RAW.new(0, px(16) + w, 0.5, 0)
-            end
-            place()
-            track(name:GetPropertyChangedSignal("TextBounds"):Connect(place))
-            task.delay(1, place)
-            task.delay(4, place)
+            icon.Parent = iconBack
         end
-        local value = label(row, tostring(cfg.Default or "-"), 13, THEME.text, true)
-        value.AnchorPoint = Vector2.new(1, 0)
-        value.Position = UDim2.new(1, -10, 0, 0)
-        value.Size = UDim2.new(0.45, -10, 1, 0)
-        value.TextXAlignment = Enum.TextXAlignment.Right
+        local value = label(row, tostring(cfg.Default or "-"), 12, Color3.fromRGB(170, 190, 255), true)
+        value.AnchorPoint = Vector2.new(1, 0.5)
+        value.Position = UDim2.new(1, -8, 0.5, 0)
+        value.Size = UDim2.fromOffset(72, 26)
+        value.BackgroundColor3 = Color3.fromRGB(27, 37, 69)
+        value.BackgroundTransparency = 0
+        value.TextXAlignment = Enum.TextXAlignment.Center
+        corner(value, 6)
         local obj = {}
         function obj:Set(text) value.Text = tostring(text) end
         return obj
