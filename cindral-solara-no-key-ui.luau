@@ -566,6 +566,26 @@ local function create_plunder_ui(scale)
         state.gui = gui
         track(gui.DescendantAdded:Connect(bind_text))
 
+        local glowOuter = Instance.new("Frame")
+        glowOuter.Name = "RunningGlowOuter"
+        glowOuter.BackgroundTransparency = 1
+        glowOuter.AnchorPoint = Vector2.new(0.5, 0.5)
+        glowOuter.Visible = false
+        glowOuter.ZIndex = 0
+        glowOuter.Parent = gui
+        corner(glowOuter, 18)
+        stroke(glowOuter, Color3.fromRGB(235, 242, 255), 8, 0.88)
+
+        local glowInner = Instance.new("Frame")
+        glowInner.Name = "RunningGlowInner"
+        glowInner.BackgroundTransparency = 1
+        glowInner.AnchorPoint = Vector2.new(0.5, 0.5)
+        glowInner.Visible = false
+        glowInner.ZIndex = 0
+        glowInner.Parent = gui
+        corner(glowInner, 14)
+        stroke(glowInner, Color3.fromRGB(245, 248, 255), 7, 0.68)
+
         local root = Instance.new("Frame")
         root.Name = "Window"
         root.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -578,6 +598,20 @@ local function create_plunder_ui(scale)
         corner(root, 14)
         local rootStroke = stroke(root, THEME.stroke, 1, 0.1)
         state.root = root
+        local glowOn = false
+        local function syncGlow()
+            glowInner.Position = root.Position
+            glowInner.Size = root.Size
+            glowOuter.Position = root.Position
+            glowOuter.Size = UDim2.new(root.Size.X.Scale, root.Size.X.Offset + 8,
+                root.Size.Y.Scale, root.Size.Y.Offset + 8)
+            glowInner.Visible = glowOn and root.Visible
+            glowOuter.Visible = glowOn and root.Visible
+        end
+        track(root:GetPropertyChangedSignal("Position"):Connect(syncGlow))
+        track(root:GetPropertyChangedSignal("Size"):Connect(syncGlow))
+        track(root:GetPropertyChangedSignal("Visible"):Connect(syncGlow))
+        syncGlow()
 
         local header = Instance.new("Frame")
         header.BackgroundColor3 = THEME.panel
@@ -945,10 +979,12 @@ local function create_plunder_ui(scale)
             timerPill.Size = UDim2.fromOffset(#text * 7 + 22, 22)
         end
         -- The floating button keeps its white border even when a farm is active.
-        function window:SetOutline(color)
+        function window:SetOutline(color, glowing)
             rootStroke.Color = color or THEME.stroke
             rootStroke.Thickness = color and 2 or 1
             rootStroke.Transparency = color and 0 or 0.1
+            glowOn = glowing == true
+            syncGlow()
         end
         function window:IsOpen() return state.open end
         function window:MakeTab(tabCfg) return UI:MakeTab(tabCfg) end
@@ -28190,14 +28226,14 @@ local function build_ui(UI)
 
 end
 
--- the window's outline: red while recording, green while a strategy or a farm is on
--- (a farm stays green between its matches, with no strategy playing), else the default
+-- the window's outline: red while recording, glowing white while a strategy or
+-- farm is on (also between matches), else the default.
 function misc.outline_state()
     if rec.active then return "recording" end
     if run.active or state.progress_on or state.cur_on or state.xp_on or state.arcade_on then return "running" end
     return "idle"
 end
-misc.OUTLINE = { recording = { 239, 68, 68 }, running = { 34, 197, 94 } }   -- RGB
+misc.OUTLINE = { recording = { 239, 68, 68 }, running = { 245, 248, 255 } }   -- RGB
 
 local function tick()
     if ui.window and ui.window.SetOutline then
@@ -28205,7 +28241,7 @@ local function tick()
         if ui.outline ~= now then
             ui.outline = now
             local c = misc.OUTLINE[now]
-            ui.window:SetOutline(c and Color3.fromRGB(c[1], c[2], c[3]) or nil)
+            ui.window:SetOutline(c and Color3.fromRGB(c[1], c[2], c[3]) or nil, now == "running")
         end
     end
     if ui.status then
