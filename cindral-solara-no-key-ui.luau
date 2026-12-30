@@ -6416,7 +6416,7 @@ local function load_settings()
     state.skill_total = type(data.skill_total) == "table" and data.skill_total or nil
     state.road_owned = type(data.road_owned) == "table" and data.road_owned or nil
     state.progress_stage3 = data.progress_stage3 == true   -- gem stage of Auto Progression
-    state.webhook_on = data.webhook_on == true
+    state.webhook_on = false
     state.webhook_url = type(data.webhook_url) == "string" and data.webhook_url or ""
     state.modifiers = {}
     if type(data.modifiers) == "table" then
@@ -27378,7 +27378,7 @@ local function build_ui(UI)
             local mascot_space = Instance.new("Frame")
             mascot_space.Name = "ProfileMascotSpace"
             mascot_space.BackgroundTransparency = 1
-            mascot_space.Size = UDim2.new(1, 0, 0, 260)
+            mascot_space.Size = UDim2.new(1, 0, 0, 300)
             mascot_space.ClipsDescendants = true
             mascot_space.LayoutOrder = 100
             mascot_space.Parent = groups._host.Parent.Parent
@@ -27387,8 +27387,8 @@ local function build_ui(UI)
             mascot.Name = "ProfileMascot"
             mascot.BackgroundTransparency = 1
             mascot.AnchorPoint = Vector2.new(0.5, 1)
-            mascot.Position = UDim2.new(0.5, 0, 1, 0)
-            mascot.Size = UDim2.fromOffset(260, 260)
+            mascot.Position = UDim2.new(0.5, 0, 1, 18)
+            mascot.Size = UDim2.new(1, -12, 0, 310)
             mascot.Image = mascot_asset
             mascot.ImageColor3 = Color3.fromRGB(145, 160, 197)
             mascot.ImageTransparency = 0.22
@@ -28101,41 +28101,6 @@ local function build_ui(UI)
             state.spoof_name = new
             save_settings()
             if state.spoof_on then misc.set_spoof() end
-        end,
-    })
-
-    local wh = mtab:AddSection({ Name = "Progression Webhook" })
-    wh:AddToggle({
-        Name = "Progression Webhook", Default = state.webhook_on == true,
-        Description = "Posts Auto Max updates to your Discord channel.",
-        Callback = function(v)
-            state.webhook_on = v
-            save_settings()
-            if v and not misc.webhook_url_ok(state.webhook_url) then say("paste a Discord webhook URL below") end
-        end,
-    })
-    ui.webhook_url = wh:AddTextbox({
-        Name = "Webhook URL", Placeholder = "Paste Discord webhook...",
-        Callback = function(text)
-            text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-            if text == "" then return end
-            if misc.webhook_url_ok(text) then
-                state.webhook_url = text
-                save_settings()
-                say("webhook saved")
-            else
-                say("that is not a Discord webhook URL (https://discord.com/api/webhooks/...)")
-            end
-        end,
-    })
-    if misc.webhook_url_ok(state.webhook_url) then ui.webhook_url:Set(state.webhook_url, true) end
-    wh:AddActionRow({
-        Name = "Send Webhook", Button = "Send Now",
-        Callback = function()
-            task.spawn(function()
-                local ok, err = misc.webhook_send("Manual update")
-                say(ok and "webhook sent" or ("webhook not sent: " .. tostring(err)))
-            end)
         end,
     })
 
