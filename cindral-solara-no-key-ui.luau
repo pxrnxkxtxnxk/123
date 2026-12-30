@@ -602,11 +602,44 @@ local function create_plunder_ui(scale)
             img.ScaleType = Enum.ScaleType.Fit
             img.Parent = iconHolder
         else
-            local mark = label(iconHolder, "NS", 14, THEME.text, true)
-            mark.BackgroundColor3 = Color3.fromRGB(28, 37, 68)
-            mark.TextXAlignment = Enum.TextXAlignment.Center
-            mark.Size = UDim2.fromScale(1, 1)
-            corner(mark, 6)
+            -- The same no-sleep symbol as the floating button, without its frame.
+            local ring = Instance.new("Frame")
+            ring.AnchorPoint = Vector2.new(0.5, 0.5)
+            ring.Position = UDim2.fromScale(0.5, 0.5)
+            ring.Size = UDim2.fromScale(0.85, 0.85)
+            ring.BackgroundTransparency = 1
+            ring.Parent = iconHolder
+            corner(ring, 100)
+            stroke(ring, THEME.accent, 2, 0)
+            local function bed_part(x, y, w, h, rounded)
+                local part = Instance.new("Frame")
+                part.Position = UDim2.fromScale(x, y)
+                part.Size = UDim2.fromScale(w, h)
+                part.BackgroundColor3 = THEME.text
+                part.BorderSizePixel = 0
+                part.Parent = iconHolder
+                if rounded then corner(part, 100) end
+            end
+            bed_part(0.27, 0.48, 0.16, 0.16, true)
+            bed_part(0.45, 0.50, 0.30, 0.13, true)
+            bed_part(0.23, 0.64, 0.57, 0.09, false)
+            bed_part(0.21, 0.46, 0.07, 0.31, true)
+            bed_part(0.76, 0.57, 0.07, 0.20, true)
+            local z = label(iconHolder, "z", 8, THEME.text, true)
+            z.Position = UDim2.fromScale(0.51, 0.22)
+            z.Size = UDim2.fromScale(0.20, 0.18)
+            local z2 = label(iconHolder, "z", 9, THEME.text, true)
+            z2.Position = UDim2.fromScale(0.66, 0.12)
+            z2.Size = UDim2.fromScale(0.20, 0.18)
+            local slash = Instance.new("Frame")
+            slash.AnchorPoint = Vector2.new(0.5, 0.5)
+            slash.Position = UDim2.fromScale(0.5, 0.5)
+            slash.Size = UDim2.new(1, 0, 0, 3)
+            slash.Rotation = -45
+            slash.BackgroundColor3 = THEME.accent
+            slash.BorderSizePixel = 0
+            slash.Parent = iconHolder
+            corner(slash, 100)
         end
 
         local title = label(header, cfg.Name or "Menu", 16, THEME.text, true)
