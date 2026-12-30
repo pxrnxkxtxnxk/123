@@ -119,6 +119,145 @@ end
 
 -- scale: every size and text of the menu times this (1 = as designed). Done on the numbers
 -- and not with a UIScale, because lists that size themselves come out wrong under one.
+-- Visible text is translated at the UI boundary. Values passed to game logic stay
+-- in English, so changing the display language cannot change saved strategy data.
+local UI_LANGUAGE = "ru"
+local UI_RU = {
+    ["Search tabs..."] = "Поиск вкладок...", ["Profile"] = "Профиль",
+    ["Auto Progression"] = "Автопрогресс", ["Auto"] = "Авто",
+    ["Events"] = "События", ["Auto coin/gem"] = "Фарм валюты",
+    ["Tower XP"] = "Опыт башен", ["Auto Strategy"] = "Автостратегия",
+    ["Strategy Recorder"] = "Запись стратегии", ["Misc"] = "Разное",
+    ["GUI Settings"] = "Настройки GUI", ["Interface"] = "Интерфейс",
+    ["Language"] = "Язык", ["Choose the interface language."] = "Выбери язык интерфейса.",
+    ["Russian"] = "Русский", ["English"] = "English",
+    ["PROFILE"] = "ПРОФИЛЬ", ["SOCIALS"] = "ССЫЛКИ", ["FEATURES"] = "ВОЗМОЖНОСТИ",
+    ["WINS"] = "ПОБЕДЫ", ["LOSSES"] = "ПОРАЖЕНИЯ", ["WIN RATIO"] = "ПРОЦЕНТ ПОБЕД",
+    ["LEVEL"] = "УРОВЕНЬ", ["COINS"] = "МОНЕТЫ", ["GEMS"] = "КРИСТАЛЛЫ",
+    ["Progress"] = "Прогресс", ["Requirements (Tower)"] = "Нужные башни",
+    ["Currency"] = "Валюта", ["Premium Coins"] = "Премиум-монеты",
+    ["Coins"] = "Монеты", ["Gems"] = "Кристаллы",
+    ["Select what to farm."] = "Выбери валюту для фарма.",
+    ["Amount to Farm"] = "Сколько нафармить", ["No limit"] = "Без лимита",
+    ["Stops after earning this amount; leave blank for no limit."] = "Остановится после этой суммы; пусто — без лимита.",
+    ["Start Currency Farm"] = "Начать фарм валюты",
+    ["Farms the picked currency, match after match."] = "Фармит выбранную валюту матч за матчем.",
+    ["Strategy name"] = "Название стратегии", ["Recorder"] = "Запись",
+    ["Records actions in the match and saves them as a strategy."] = "Записывает действия в матче и сохраняет стратегию.",
+    ["Open Inventory"] = "Открыть инвентарь", ["Pops up the tower inventory mid-recording."] = "Открывает инвентарь башен во время записи.",
+    ["Recorder log"] = "Журнал записи", ["Press Record to start recording"] = "Нажми «Запись», чтобы начать",
+    ["Record"] = "Запись", ["Open"] = "Открыть", ["Idle"] = "Ожидание",
+    ["Start"] = "Запустить", ["Stop"] = "Остановить", ["Run"] = "Выполнить",
+    ["Select"] = "Выбрать", ["Search..."] = "Поиск...", ["Search towers..."] = "Поиск башен...",
+    ["Select towers"] = "Выбери башни", ["SELECT ALL"] = "ВЫБРАТЬ ВСЁ", ["CLEAR"] = "ОЧИСТИТЬ",
+    ["Nothing to pick"] = "Нет элементов", ["All"] = "Все", ["Normal"] = "Обычные",
+    ["Evolved"] = "Улучшенные", ["None"] = "Нет", ["Delete"] = "Удалить",
+    ["Rename"] = "Переименовать", ["Export"] = "Экспорт", ["Import"] = "Импорт",
+    ["Confirm"] = "Подтвердить", ["Copy Link"] = "Скопировать ссылку",
+    ["File Action"] = "Действие с файлом", ["Select Strategy"] = "Выбрать стратегию",
+    ["Strategy"] = "Стратегия", ["Auto Load"] = "Автозагрузка",
+    ["Anti-Lag"] = "Уменьшить лаги", ["Black Screen"] = "Чёрный экран",
+    ["Auto Skip"] = "Автопропуск", ["Auto Ready"] = "Автоготовность",
+    ["Auto Sell Towers"] = "Автопродажа башен", ["Wave to Sell"] = "Волна для продажи",
+    ["Towers to Sell"] = "Какие башни продать", ["Farms"] = "Фермы",
+    ["All Towers"] = "Все башни", ["Enable TimeScale"] = "Ускорение времени",
+    ["Select Towers to Farm XP"] = "Башни для прокачки",
+    ["Arcade"] = "Аркада", ["Auto Arcade"] = "Автоаркада",
+    ["Selected Tower Actions"] = "Действия с башнями",
+    ["Auto Modifiers"] = "Автомодификаторы", ["Webhook"] = "Вебхук",
+    ["Settings"] = "Настройки", ["Utilities"] = "Утилиты",
+    ["Save"] = "Сохранить", ["Cancel"] = "Отмена",
+    ["MENU"] = "МЕНЮ", ["Solara edition"] = "Версия для Solara",
+    ["PREMIUM VERSION"] = "ПРЕМИУМ", ["TOWER ORDER"] = "ПОРЯДОК БАШЕН",
+    ["NEXT TOWERS"] = "СЛЕДУЮЩИЕ БАШНИ", ["AUTO"] = "АВТО",
+    ["AUTO SELL TOWERS"] = "АВТОПРОДАЖА БАШЕН", ["ARCADE"] = "АРКАДА",
+    ["CURRENCY"] = "ВАЛЮТА", ["TOWER XP FARM"] = "ФАРМ ОПЫТА БАШЕН",
+    ["AUTO STRATEGY"] = "АВТОСТРАТЕГИЯ", ["IMPORT STRATEGY"] = "ИМПОРТ СТРАТЕГИИ",
+    ["STRATEGY RECORDER"] = "ЗАПИСЬ СТРАТЕГИИ", ["TOWER CONTROLS"] = "УПРАВЛЕНИЕ БАШНЯМИ",
+    ["PERFORMANCE"] = "ПРОИЗВОДИТЕЛЬНОСТЬ", ["MODIFIERS"] = "МОДИФИКАТОРЫ",
+    ["UTILITIES"] = "УТИЛИТЫ", ["PROGRESSION WEBHOOK"] = "ВЕБХУК ПРОГРЕССА",
+    ["SCRIPT"] = "СКРИПТ", ["INTERFACE"] = "ИНТЕРФЕЙС",
+    ["Wins"] = "Победы", ["Losses"] = "Поражения", ["Win Ratio"] = "Процент побед",
+    ["Level"] = "Уровень", ["Socials"] = "Ссылки", ["Features"] = "Возможности",
+    ["Premium Version"] = "Премиум", ["Auto Max Options"] = "Цель Auto Max",
+    ["Choose what Auto Max should complete."] = "Выбери цель автоматической прокачки.",
+    ["Start Auto Max Account"] = "Начать Auto Max",
+    ["Automatically progresses and maxes your account."] = "Автоматически развивает аккаунт.",
+    ["Tower Order"] = "Порядок башен", ["Towers to Buy"] = "Башни для покупки",
+    ["Tap towers in the order to buy them. Not picked = skipped."] = "Выбирай башни в порядке покупки. Не выбранные пропускаются.",
+    ["All (default order)"] = "Все (порядок по умолчанию)",
+    ["Loading towers..."] = "Загрузка башен...", ["Next Towers"] = "Следующие башни",
+    ["Auto Gatling"] = "Авто Gatling", ["Auto DJ"] = "Авто DJ",
+    ["Auto Mercenary"] = "Авто Mercenary", ["Auto Chain Commander"] = "Автоцепочка Commander",
+    ["Auto Support Caravan"] = "Авто Support Caravan", ["Auto Necromancer"] = "Авто Necromancer",
+    ["Auto Skip Dialogue"] = "Пропуск диалогов", ["Auto Unfreeze"] = "Авторазморозка",
+    ["Auto Relight Campfire"] = "Розжиг костра", ["Auto Bliss of Finality"] = "Авто Bliss of Finality",
+    ["Auto Emergency Order"] = "Авто Emergency Order",
+    ["Bliss of Finality Start Wave"] = "Волна для Bliss of Finality",
+    ["Blank = any wave"] = "Пусто = любая волна", ["Enter a wave number"] = "Номер волны",
+    ["Presses Ready when a match starts, before wave 1."] = "Нажимает Ready перед первой волной.",
+    ["Votes to skip every wave, even while farming."] = "Голосует за пропуск каждой волны.",
+    ["Needs a Gatling Gun. Starts by itself; rejoin to stop it."] = "Нужен Gatling Gun. Для остановки перезайди.",
+    ["Uses a Timescale Ticket each match for 2x speed."] = "Тратит Timescale Ticket для ускорения матча вдвое.",
+    ["Uses Drop The Beat on your DJ Booths when it's ready."] = "Использует Drop The Beat у DJ Booth.",
+    ["Air-Drops near the enemy spawn each time it's ready."] = "Вызывает десант у появления врагов.",
+    ["Takes turns with Call Of Arms so the buff never drops."] = "Чередует Call Of Arms для постоянного усиления.",
+    ["Sends Support Caravan from level 4 Commanders."] = "Отправляет Support Caravan у Commander 4 уровня.",
+    ["Uses Raise The Dead once the graves are full."] = "Использует Raise The Dead, когда могилы заполнены.",
+    ["Skips story dialogue as soon as the skip button shows."] = "Пропускает сюжетные диалоги.",
+    ["Taps you free when the Christmas Incident boss freezes you."] = "Освобождает после заморозки босса.",
+    ["Refills your Campfires when the fuel runs out."] = "Пополняет топливо костров.",
+    ["Uses Bliss of Finality on your Mecha Bases when ready."] = "Использует Bliss of Finality у Mecha Base.",
+    ["Waits for this wave before using it."] = "Ждёт указанную волну.",
+    ["Fires Emergency Order near the end of the path."] = "Применяет Emergency Order в конце пути.",
+    ["Sells the picked towers one time, when the set wave begins."] = "Один раз продаёт башни на указанной волне.",
+    ["Which Arcade mode to play."] = "Выбери режим аркады.",
+    ["Plays one match of the picked mode, then back to lobby."] = "Проходит матч и возвращается в лобби.",
+    ["Tower XP Farm"] = "Фарм опыта башен", ["Start Auto Farm Tower XP"] = "Начать фарм опыта",
+    ["Plays Hardcore with your picked towers, over and over."] = "Повторяет Hardcore с выбранными башнями.",
+    ["Strategy File"] = "Файл стратегии", ["File Action"] = "Действие с файлом",
+    ["New Strategy Name"] = "Новое имя стратегии", ["New name - press Enter"] = "Новое имя — Enter",
+    ["Delete Selected Strategy"] = "Удалить стратегию",
+    ["Removes this file for good. Press again to confirm."] = "Удаляет файл. Нажми ещё раз для подтверждения.",
+    ["Export Strategy"] = "Экспорт стратегии", ["Copy Strategy"] = "Скопировать стратегию",
+    ["Repeat your strategy."] = "Повторять стратегию.",
+    ["Start Auto Strategy"] = "Запустить стратегию", ["Run your strategy."] = "Запускает выбранную стратегию.",
+    ["Import Strategy"] = "Импорт стратегии", ["Strategy Code"] = "Код стратегии",
+    ["Paste strategy here..."] = "Вставь стратегию сюда...", ["Strategy Name"] = "Название стратегии",
+    ["My Strategy"] = "Моя стратегия", ["File name without the .txt extension."] = "Имя файла без .txt.",
+    ["Save Strategy"] = "Сохранить стратегию", ["Adds it to your strategy list right away."] = "Добавляет её в список стратегий.",
+    ["Tower Controls"] = "Управление башнями", ["Select Towers"] = "Выбрать башни",
+    ["No matching towers"] = "Башни не найдены", ["Upgrade"] = "Улучшить", ["Sell"] = "Продать",
+    ["Pick towers above, then upgrade or sell them together."] = "Выбери башни для улучшения или продажи.",
+    ["Performance"] = "Производительность", ["Modifiers"] = "Модификаторы",
+    ["Select Modifiers"] = "Выбрать модификаторы", ["Select modifiers"] = "Выбери модификаторы",
+    ["Search modifiers..."] = "Поиск модификаторов...", ["No matching modifiers"] = "Модификаторы не найдены",
+    ["Auto Vote Modifiers"] = "Автовыбор модификаторов",
+    ["Votes your picked modifiers the moment the map vote opens."] = "Голосует за выбранные модификаторы.",
+    ["Hides enemies, particles, blur and shadows in matches."] = "Скрывает врагов, частицы, размытие и тени.",
+    ["Pauses rendering behind a black screen to save your GPU."] = "Отключает отрисовку ради видеокарты.",
+    ["Auto Claim Quest"] = "Забирать задания", ["Claim Rewards"] = "Забирать награды",
+    ["Auto Open Consumable Crates"] = "Открывать ящики", ["Auto Claim Achievements"] = "Забирать достижения",
+    ["Pickup Method"] = "Способ сбора", ["Pathfinding"] = "По пути", ["Instant"] = "Мгновенно",
+    ["Choose how pickups are collected."] = "Выбери способ сбора предметов.",
+    ["Auto Collect Pickups"] = "Автосбор предметов", ["Collects Logbooks and event currency."] = "Собирает записи и валюту событий.",
+    ["Username Spoof"] = "Подмена имени", ["Custom Username"] = "Своё имя",
+    ["Hides your name on your own screen, nametag included."] = "Скрывает твоё имя на твоём экране.",
+    ["Name shown when Username Spoof is on."] = "Имя при включённой подмене.",
+    ["Progression Webhook"] = "Вебхук прогресса", ["Webhook URL"] = "Адрес вебхука",
+    ["Paste Discord webhook..."] = "Вставь вебхук Discord...",
+    ["Posts Auto Max updates to your Discord channel."] = "Отправляет обновления Auto Max в Discord.",
+    ["Send Webhook"] = "Отправить вебхук", ["Send Now"] = "Отправить",
+    ["Script"] = "Скрипт", ["Starts nosleep.gg again by itself after every teleport."] = "Автоматически запускает nosleep.gg после телепорта.",
+    ["Farms coins, then gems, and buys towers for you."] = "Фармит монеты и кристаллы, покупает башни.",
+    ["Skips waves, readies up and uses tower abilities for you."] = "Пропускает волны и использует способности башен.",
+    ["Plays Pizza Party and Badlands for you."] = "Проходит Pizza Party и Badlands.",
+    ["Farms coins on Easy or Molten, or gems on Hardcore, match after match."] = "Фармит монеты или кристаллы матч за матчем.",
+    ["Levels up the towers you pick."] = "Прокачивает выбранные башни.",
+    ["Plays any saved strategy from start to finish."] = "Проходит сохранённую стратегию от начала до конца.",
+    ["Records your match so Cindral can play it again."] = "Записывает матч для повторного прохождения.",
+}
+
 local function create_plunder_ui(scale)
     local UI = {}
     scale = type(scale) == "number" and math.clamp(scale, 0.4, 1) or 1
@@ -143,31 +282,99 @@ local function create_plunder_ui(scale)
     end
 
     local THEME = {
-        bg        = Color3.fromRGB(8, 8, 9),
-        panel     = Color3.fromRGB(14, 14, 16),
-        raised    = Color3.fromRGB(20, 20, 23),
-        stroke    = Color3.fromRGB(34, 34, 39),
-        text      = Color3.fromRGB(236, 236, 238),
-        dim       = Color3.fromRGB(128, 128, 136),
-        accent    = Color3.fromRGB(226, 226, 230),
-        accentDim = Color3.fromRGB(70, 70, 78),
-        porcelain = Color3.fromRGB(242, 240, 234),
-        ink       = Color3.fromRGB(18, 18, 20),
-        hairline  = Color3.fromRGB(150, 148, 142),
+        bg        = Color3.fromRGB(10, 11, 18),
+        panel     = Color3.fromRGB(16, 17, 26),
+        raised    = Color3.fromRGB(28, 29, 42),
+        stroke    = Color3.fromRGB(41, 43, 61),
+        text      = Color3.fromRGB(234, 237, 247),
+        dim       = Color3.fromRGB(139, 145, 166),
+        accent    = Color3.fromRGB(88, 125, 255),
+        accentDim = Color3.fromRGB(104, 113, 140),
+        porcelain = Color3.fromRGB(242, 244, 255),
+        ink       = Color3.fromRGB(250, 251, 255),
+        hairline  = Color3.fromRGB(115, 145, 255),
     }
 
     local FONT      = Enum.Font.GothamMedium
     local FONT_BOLD = Enum.Font.GothamBold
-    local ROW_H = 30
-    local WINDOW_W, WINDOW_H = 660, 470
-    local SIDEBAR_W = 158
+    local ROW_H = 34
+    local WINDOW_W, WINDOW_H = 860, 600
+    local SIDEBAR_W = 190
 
     local state = { gui = nil, root = nil, tabs = {}, open = true, conns = {},
-                    notifyHolder = nil, notifyCount = 0 }
+                    notifyHolder = nil, notifyCount = 0,
+                    rawTexts = setmetatable({}, { __mode = "k" }),
+                    rawPlaceholders = setmetatable({}, { __mode = "k" }) }
 
     local function track(conn)
         table.insert(state.conns, conn)
         return conn
+    end
+
+    local translating = false
+    local function localized(raw)
+        if UI_LANGUAGE ~= "ru" then return raw end
+        if UI_RU[raw] then return UI_RU[raw] end
+        local bullet = "\u{25CF} "
+        if raw:sub(1, #bullet) == bullet then
+            local status = raw:sub(#bullet + 1)
+            if status == "Idle" then return bullet .. "Ожидание" end
+            if status == "Recording" then return bullet .. "Запись" end
+            if status:sub(1, 8) == "Running " then return bullet .. "Запущено: " .. status:sub(9) end
+        end
+        return raw
+    end
+    local function bind_text(inst)
+        if inst:IsA("TextLabel") or inst:IsA("TextButton") then
+            state.rawTexts[inst] = inst.Text
+            track(inst:GetPropertyChangedSignal("Text"):Connect(function()
+                if translating then return end
+                if inst.Text == localized(state.rawTexts[inst]) then return end
+                state.rawTexts[inst] = inst.Text
+                local shown = localized(inst.Text)
+                if shown ~= inst.Text then
+                    translating = true
+                    inst.Text = shown
+                    translating = false
+                end
+            end))
+            local shown = localized(inst.Text)
+            if shown ~= inst.Text then
+                translating = true
+                inst.Text = shown
+                translating = false
+            end
+        elseif inst:IsA("TextBox") then
+            state.rawPlaceholders[inst] = inst.PlaceholderText
+            track(inst:GetPropertyChangedSignal("PlaceholderText"):Connect(function()
+                if translating then return end
+                if inst.PlaceholderText == localized(state.rawPlaceholders[inst]) then return end
+                state.rawPlaceholders[inst] = inst.PlaceholderText
+                local shown = localized(inst.PlaceholderText)
+                if shown ~= inst.PlaceholderText then
+                    translating = true
+                    inst.PlaceholderText = shown
+                    translating = false
+                end
+            end))
+            local shown = localized(inst.PlaceholderText)
+            if shown ~= inst.PlaceholderText then
+                translating = true
+                inst.PlaceholderText = shown
+                translating = false
+            end
+        end
+    end
+    function UI:SetLanguage(lang)
+        UI_LANGUAGE = lang == "ru" and "ru" or "en"
+        translating = true
+        for inst, raw in pairs(state.rawTexts) do
+            if inst.Parent then inst.Text = localized(raw) end
+        end
+        for inst, raw in pairs(state.rawPlaceholders) do
+            if inst.Parent then inst.PlaceholderText = localized(raw) end
+        end
+        translating = false
     end
 
     local function corner(parent, radius)
@@ -212,14 +419,14 @@ local function create_plunder_ui(scale)
 
     local function makeRow(parent, title, height)
         local row = Instance.new("Frame")
-        row.BackgroundColor3 = THEME.raised
-        row.BackgroundTransparency = 0.35
+        row.BackgroundColor3 = THEME.panel
+        row.BackgroundTransparency = 0
         row.BorderSizePixel = 0
         row.Size = UDim2.new(1, 0, 0, height or ROW_H)
         row.Parent = parent
-        corner(row, 5)
+        corner(row, 4)
         -- row names are always bold, with or without a description line
-        local name = label(row, title, 13, THEME.text, true)
+        local name = label(row, title, 13, THEME.text, false)
         name.Position = UDim2.new(0, 10, 0, 0)
         name.Size = UDim2.new(0.55, -10, 1, 0)
         return row, name
@@ -341,6 +548,7 @@ local function create_plunder_ui(scale)
         gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         gui.Parent = parent
         state.gui = gui
+        track(gui.DescendantAdded:Connect(bind_text))
 
         local root = Instance.new("Frame")
         root.Name = "Window"
@@ -351,17 +559,17 @@ local function create_plunder_ui(scale)
         root.BorderSizePixel = 0
         root.Active = true
         root.Parent = gui
-        corner(root, 10)
+        corner(root, 14)
         local rootStroke = stroke(root, THEME.stroke, 1, 0.1)
         state.root = root
 
         local header = Instance.new("Frame")
         header.BackgroundColor3 = THEME.panel
         header.BorderSizePixel = 0
-        header.Size = UDim2.new(1, 0, 0, 46)
+        header.Size = UDim2.new(1, 0, 0, 58)
         header.Active = true
         header.Parent = root
-        corner(header, 10)
+        corner(header, 14)
 
         local headerFill = Instance.new("Frame")
         headerFill.BackgroundColor3 = THEME.panel
@@ -376,7 +584,7 @@ local function create_plunder_ui(scale)
         iconHolder.BackgroundTransparency = 1
         -- IconWidth: a wide logo keeps the 28 px height and gets this width
         local icon_w = (type(cfg.IconWidth) == "number" and cfg.IconWidth > 0) and cfg.IconWidth or 28
-        iconHolder.Position = UDim2.new(0, 12, 0.5, -14)
+        iconHolder.Position = UDim2.new(0, 17, 0.5, -14)
         iconHolder.Size = UDim2.fromOffset(icon_w, 28)
         iconHolder.Parent = header
 
@@ -388,11 +596,15 @@ local function create_plunder_ui(scale)
             img.ScaleType = Enum.ScaleType.Fit
             img.Parent = iconHolder
         else
-            drawMask(iconHolder, THEME.panel)
+            local mark = label(iconHolder, "NS", 14, THEME.text, true)
+            mark.BackgroundColor3 = Color3.fromRGB(28, 37, 68)
+            mark.TextXAlignment = Enum.TextXAlignment.Center
+            mark.Size = UDim2.fromScale(1, 1)
+            corner(mark, 6)
         end
 
         local title = label(header, cfg.Name or "Menu", 16, THEME.text, true)
-        title.Position = UDim2.new(0, 20 + icon_w, 0, 0)
+        title.Position = UDim2.new(0, 27 + icon_w, 0, 0)
         title.Size = UDim2.new(1, -(122 + icon_w), 1, 0)
 
         local timerPill
@@ -500,7 +712,9 @@ local function create_plunder_ui(scale)
             img.ScaleType = Enum.ScaleType.Fit
             img.Parent = miniIcon
         else
-            drawMask(miniIcon, THEME.panel)
+            local mark = label(miniIcon, "NS", 16, THEME.text, true)
+            mark.TextXAlignment = Enum.TextXAlignment.Center
+            mark.Size = UDim2.fromScale(1, 1)
         end
 
         local closeBtn = Instance.new("TextButton")
@@ -527,16 +741,20 @@ local function create_plunder_ui(scale)
 
         local sidebar = Instance.new("Frame")
         sidebar.BackgroundColor3 = THEME.panel
-        sidebar.BackgroundTransparency = 0.35
+        sidebar.BackgroundTransparency = 0
         sidebar.BorderSizePixel = 0
-        sidebar.Position = UDim2.new(0, 8, 0, 54)
-        sidebar.Size = UDim2.new(0, SIDEBAR_W, 1, -62)
+        sidebar.Position = UDim2.new(0, 8, 0, 66)
+        sidebar.Size = UDim2.new(0, SIDEBAR_W, 1, -74)
         sidebar.Parent = root
         corner(sidebar, 8)
 
+        local sideTitle = label(sidebar, "MENU", 10, THEME.dim, true)
+        sideTitle.Position = UDim2.fromOffset(13, 9)
+        sideTitle.Size = UDim2.new(1, -26, 0, 14)
+
         local search = Instance.new("TextBox")
         search.Name = "TabSearch"
-        search.Position = UDim2.new(0, 8, 0, 8)
+        search.Position = UDim2.new(0, 8, 0, 29)
         search.Size = UDim2.new(1, -16, 0, 28)
         search.BackgroundColor3 = THEME.raised
         search.BorderSizePixel = 0
@@ -562,8 +780,8 @@ local function create_plunder_ui(scale)
         local sidebarList = Instance.new("ScrollingFrame")
         sidebarList.BackgroundTransparency = 1
         sidebarList.BorderSizePixel = 0
-        sidebarList.Position = UDim2.new(0, 0, 0, 40)
-        sidebarList.Size = UDim2.new(1, 0, 1, -40)
+        sidebarList.Position = UDim2.new(0, 0, 0, 67)
+        sidebarList.Size = UDim2.new(1, 0, 1, -116)
         sidebarList.CanvasSize = UDim2.new()
         sidebarList.AutomaticCanvasSize = Enum.AutomaticSize.Y
         sidebarList.ScrollBarThickness = 2
@@ -576,10 +794,23 @@ local function create_plunder_ui(scale)
         sidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
         sidebarLayout.Parent = sidebarList
 
+        local footerLine = Instance.new("Frame")
+        footerLine.BackgroundColor3 = THEME.stroke
+        footerLine.BorderSizePixel = 0
+        footerLine.Position = UDim2.new(0, 10, 1, -46)
+        footerLine.Size = UDim2.new(1, -20, 0, 1)
+        footerLine.Parent = sidebar
+        local footer = label(sidebar, "nosleep.gg", 12, THEME.text, true)
+        footer.Position = UDim2.new(0, 12, 1, -40)
+        footer.Size = UDim2.new(1, -24, 0, 18)
+        local edition = label(sidebar, "Solara edition", 10, THEME.dim)
+        edition.Position = UDim2.new(0, 12, 1, -23)
+        edition.Size = UDim2.new(1, -24, 0, 15)
+
         local content = Instance.new("Frame")
         content.BackgroundTransparency = 1
-        content.Position = UDim2.new(0, SIDEBAR_W + 14, 0, 54)
-        content.Size = UDim2.new(1, -(SIDEBAR_W + 22), 1, -62)
+        content.Position = UDim2.new(0, SIDEBAR_W + 19, 0, 66)
+        content.Size = UDim2.new(1, -(SIDEBAR_W + 27), 1, -74)
         content.Parent = root
 
         local notifyHolder = Instance.new("Frame")
@@ -710,27 +941,26 @@ local function create_plunder_ui(scale)
         local head = label(holder, string.upper(cfg.Name or "Section"), 11, THEME.dim, true)
         head.Size = UDim2.new(1, 0, 0, 20)
 
-        local line = Instance.new("Frame")
-        line.BackgroundColor3 = THEME.stroke
-        line.BorderSizePixel = 0
-        line.Position = UDim2.new(0, 0, 0, 20)
-        line.Size = UDim2.new(1, 0, 0, 1)
-        line.Parent = holder
-
         local body = Instance.new("Frame")
-        body.BackgroundTransparency = 1
-        body.Position = UDim2.new(0, 0, 0, 26)
+        body.BackgroundColor3 = THEME.panel
+        body.BorderSizePixel = 0
+        body.Position = UDim2.new(0, 0, 0, 22)
         body.AutomaticSize = Enum.AutomaticSize.Y
         body.Size = UDim2.new(1, 0, 0, 0)
         body.Parent = holder
+        corner(body, 9)
+        stroke(body, THEME.stroke, 1, 0.1)
 
         local layout = Instance.new("UIListLayout")
-        layout.Padding = UDim.new(0, 4)
+        layout.Padding = UDim.new(0, 3)
         layout.SortOrder = Enum.SortOrder.LayoutOrder
         layout.Parent = body
 
         local pad = Instance.new("UIPadding")
-        pad.PaddingBottom = UDim.new(0, 10)
+        pad.PaddingLeft = UDim.new(0, 9)
+        pad.PaddingRight = UDim.new(0, 9)
+        pad.PaddingTop = UDim.new(0, 8)
+        pad.PaddingBottom = UDim.new(0, 9)
         pad.Parent = body
 
         return newHost(body)
@@ -1156,9 +1386,10 @@ local function create_plunder_ui(scale)
         local obj = {}
         local function paint()
             knob.Position = value and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-            knob.BackgroundColor3 = value and THEME.accent or THEME.accentDim
+            box.BackgroundColor3 = value and THEME.accent or THEME.raised
+            knob.BackgroundColor3 = value and THEME.ink or THEME.accentDim
             boxStroke.Color = value and THEME.accent or THEME.stroke
-            boxStroke.Transparency = value and 0.4 or 0
+            boxStroke.Transparency = value and 1 or 0.5
         end
         function obj:Set(v, silent)
             value = v and true or false
@@ -2101,9 +2332,7 @@ local function create_plunder_ui(scale)
         local list = state.sidebarList
         local n = #state.tabs
         if not list or n == 0 then return end
-        local gap, pad = px(3), px(16)
-        local avail = list.AbsoluteSize.Y - pad - gap * (n - 1)
-        local h = math.clamp(math.floor(avail / n), px(30), px(56))
+        local h = px(36)
         for _, t in ipairs(state.tabs) do t.button.Size = RAW.new(1, -2, 0, h) end
     end
 
@@ -2111,9 +2340,9 @@ local function create_plunder_ui(scale)
         for _, t in ipairs(state.tabs) do
             local on = (t == entry)
             t.page.Visible = on
-            t.button.BackgroundTransparency = on and 0.1 or 0.6
+            t.button.BackgroundTransparency = on and 0 or 1
             t.label.TextColor3 = on and THEME.text or THEME.dim
-            if t.outline then t.outline.Color = on and THEME.dim or THEME.stroke end
+            if t.outline then t.outline.Transparency = on and 0.45 or 1 end
         end
         state.activeTab = entry
     end
@@ -2125,19 +2354,19 @@ local function create_plunder_ui(scale)
             return nil
         end
 
-        -- each tab sits in its own outlined box; the open one is filled and brighter
+        -- Flat navigation rows, with one quiet blue highlight.
         local button = Instance.new("TextButton")
         button.BackgroundColor3 = THEME.raised
-        button.BackgroundTransparency = 0.6
+        button.BackgroundTransparency = 1
         button.AutoButtonColor = false
         button.Size = UDim2.new(1, -2, 0, 30)
         button.Text = ""
         button.LayoutOrder = #state.tabs + 1
         button.Parent = state.sidebarList
         corner(button, 5)
-        local outline = stroke(button, THEME.stroke, 1, 0)
+        local outline = stroke(button, THEME.accent, 1, 1)
 
-        local name = label(button, cfg.Name or "Tab", 13, THEME.dim, true)
+        local name = label(button, cfg.Name or "Tab", 13, THEME.dim, false)
         name.Position = UDim2.new(0, 10, 0, 0)
         name.Size = UDim2.new(1, -10, 1, 0)
 
@@ -2146,7 +2375,7 @@ local function create_plunder_ui(scale)
         page.BorderSizePixel = 0
         page.Size = UDim2.fromScale(1, 1)
         page.CanvasSize = UDim2.new()
-        page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        page.AutomaticCanvasSize = Enum.AutomaticSize.None
         page.ScrollBarThickness = 3
         page.ScrollBarImageColor3 = THEME.stroke
         page.Visible = false
@@ -2157,12 +2386,42 @@ local function create_plunder_ui(scale)
         pad.PaddingBottom = UDim.new(0, 12)
         pad.Parent = page
 
+        local columns = {}
+        for i = 1, 2 do
+            local column = Instance.new("Frame")
+            column.Name = i == 1 and "Left" or "Right"
+            column.BackgroundTransparency = 1
+            column.AutomaticSize = Enum.AutomaticSize.Y
+            column.Size = i == 1 and UDim2.new(1, -8, 0, 0) or UDim2.new(0.5, -9, 0, 0)
+            column.Visible = i == 1
+            column.LayoutOrder = i
+            column.Parent = page
+            local columnLayout = Instance.new("UIListLayout")
+            columnLayout.Padding = UDim.new(0, 8)
+            columnLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            columnLayout.Parent = column
+            columns[i] = column
+            track(column:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                page.CanvasSize = UDim2.fromOffset(0, math.max(columns[1].AbsoluteSize.Y,
+                    columns[2] and columns[2].AbsoluteSize.Y or 0) + px(22))
+            end))
+        end
         local layout = Instance.new("UIListLayout")
-        layout.Padding = UDim.new(0, 6)
+        layout.FillDirection = Enum.FillDirection.Horizontal
+        layout.Padding = UDim.new(0, 10)
         layout.SortOrder = Enum.SortOrder.LayoutOrder
         layout.Parent = page
 
-        local tab = newHost(page)
+        local tab = newHost(columns[1])
+        local sectionCount = 0
+        function tab:AddSection(sectionCfg)
+            sectionCount = sectionCount + 1
+            if sectionCount == 2 then
+                columns[1].Size = UDim2.new(0.5, -9, 0, 0)
+                columns[2].Visible = true
+            end
+            return Elements.AddSection(newHost(columns[(sectionCount - 1) % 2 + 1]), sectionCfg)
+        end
         local entry = { button = button, label = name, page = page, tab = tab, outline = outline }
         table.insert(state.tabs, entry)
 
@@ -2575,7 +2834,7 @@ function misc.log_file(name, text)
     if misc.logs_on() and env.writefile then pcall(env.writefile, name, text) end
 end
 local state = { status = "Idle", note = "", selected = nil, enabled = false, restart = false, restart_match = true, modifiers = {},
-    progress_mode = "None", progress_on = false,
+    progress_mode = "None", progress_on = false, ui_language = "ru",
                 editing = nil, pending_delete = nil, pending_at = 0 }
 
 -- ---------------------------------------------------------------------------
@@ -4791,6 +5050,7 @@ local function save_settings()
     local ok, encoded = pcall(function()
         return HttpService:JSONEncode({
             selected = state.selected, enabled = state.enabled, restart = state.restart,
+            ui_language = state.ui_language,
             anti_lag = state.anti_lag, black_screen = state.black_screen,
             modifiers = state.modifiers, auto_modifiers = state.auto_modifiers,
             progress_mode = state.progress_mode, progress_on = state.progress_on, progress_stage2 = state.progress_stage2, progress_stage3 = state.progress_stage3,
@@ -4824,6 +5084,8 @@ local function load_settings()
     local d_ok, data = pcall(function() return HttpService:JSONDecode(raw) end)
     if not d_ok or type(data) ~= "table" then return end
     state.selected = type(data.selected) == "string" and data.selected or nil
+    state.ui_language = data.ui_language == "en" and "en" or "ru"
+    UI_LANGUAGE = state.ui_language
     state.enabled  = data.enabled == true
     state.restart  = data.restart == true
     state.anti_lag = data.anti_lag == true
@@ -20932,9 +21194,9 @@ local function our_screen_gui()
     local gethui = lookup("gethui")
     if type(gethui) == "function" then
         local ok, root = pcall(gethui)
-        if ok and root then found = root:FindFirstChild("Cindral") end
+        if ok and root then found = root:FindFirstChild("nosleep_gg") end
     end
-    if not found then pcall(function() found = game:GetService("CoreGui"):FindFirstChild("Cindral") end) end
+    if not found then pcall(function() found = game:GetService("CoreGui"):FindFirstChild("nosleep_gg") end) end
     return found
 end
 
@@ -20953,7 +21215,7 @@ end
 function misc.menu_scale_for(w, h, touch)
     if not w or not h or w < 100 or h < 100 then return 1 end
     local part = touch and 0.82 or 0.96
-    return math.clamp(math.min(h * part / 470, w * part / 660), 0.5, 1)
+    return math.clamp(math.min(h * part / 600, w * part / 860), 0.5, 1)
 end
 
 function misc.menu_scale()
@@ -20965,7 +21227,7 @@ function misc.menu_scale()
     return ok and scale or 1
 end
 
-local LOADING = { min_time = 4.0, fade = 0.45, step_time = 0.7, w = 660, h = 470, corner = 10, logo_scale = 1.6 }
+local LOADING = { min_time = 4.0, fade = 0.45, step_time = 0.7, w = 860, h = 600, corner = 14, logo_scale = 1.6 }
 
 function misc.splash_open()
     local ts_ok, TweenService = pcall(function() return game:GetService("TweenService") end)
@@ -20983,7 +21245,7 @@ function misc.splash_open()
         parent = lp and lp:FindFirstChildOfClass("PlayerGui")
     end
     if not parent then return nil end
-    local old = parent:FindFirstChild("CindralLoading")
+    local old = parent:FindFirstChild("nosleepLoading")
     if old then old:Destroy() end
 
     local function tween(obj, t, props, style)
@@ -20994,7 +21256,7 @@ function misc.splash_open()
 
     local ok = pcall(function()
         local sg = Instance.new("ScreenGui")
-        sg.Name = "CindralLoading"
+        sg.Name = "nosleepLoading"
         sg.IgnoreGuiInset = true
         sg.ResetOnSpawn = false
         sg.DisplayOrder = 10000
@@ -21005,7 +21267,7 @@ function misc.splash_open()
         bg.AnchorPoint = Vector2.new(0.5, 0.5)
         bg.Position = UDim2.fromScale(0.5, 0.5)
         bg.Size = UDim2.fromOffset(LOADING.w, LOADING.h)
-        bg.BackgroundColor3 = Color3.fromRGB(8, 8, 9)
+        bg.BackgroundColor3 = Color3.fromRGB(10, 11, 18)
         bg.BorderSizePixel = 0
         bg.BackgroundTransparency = 1
         bg.Parent = sg
@@ -21013,7 +21275,7 @@ function misc.splash_open()
         corner.CornerRadius = UDim.new(0, LOADING.corner)
         corner.Parent = bg
         local edge = Instance.new("UIStroke")
-        edge.Color = Color3.fromRGB(255, 255, 255)
+        edge.Color = Color3.fromRGB(58, 76, 127)
         edge.Thickness = 1
         edge.Transparency = 1
         edge.Parent = bg
@@ -21030,32 +21292,14 @@ function misc.splash_open()
         center.BackgroundTransparency = 1
         center.Parent = bg
 
-        local asset = load_icon()
-        local logo, glow
-        if asset then
-            glow = Instance.new("ImageLabel")
-            glow.Name = "Glow"
-            glow.AnchorPoint = Vector2.new(0.5, 0.5)
-            glow.Position = UDim2.new(0.5, 0, 0, 110)
-            glow.Size = UDim2.fromOffset(ICON_SIZE.w * LOADING.logo_scale * 1.15, ICON_SIZE.h * LOADING.logo_scale * 1.15)
-            glow.BackgroundTransparency = 1
-            glow.Image = asset
-            glow.ImageTransparency = 1
-            glow.Parent = center
-
-            logo = Instance.new("ImageLabel")
-            logo.Image = asset
-            logo.ImageTransparency = 1
-            logo.Size = UDim2.fromOffset(ICON_SIZE.w * LOADING.logo_scale * 0.86, ICON_SIZE.h * LOADING.logo_scale * 0.86)
-        else
-            logo = Instance.new("TextLabel")
-            logo.Text = "CINDRAL"
-            logo.Font = Enum.Font.GothamBlack
-            logo.TextSize = 84
-            logo.TextColor3 = Color3.fromRGB(255, 255, 255)
-            logo.TextTransparency = 1
-            logo.Size = UDim2.fromOffset(ICON_SIZE.w * LOADING.logo_scale * 0.86, ICON_SIZE.h * LOADING.logo_scale * 0.86)
-        end
+        local glow = nil
+        local logo = Instance.new("TextLabel")
+        logo.Text = "nosleep.gg"
+        logo.Font = Enum.Font.GothamBlack
+        logo.TextSize = 64
+        logo.TextColor3 = Color3.fromRGB(235, 239, 255)
+        logo.TextTransparency = 1
+        logo.Size = UDim2.fromOffset(600, 132)
         logo.Name = "Logo"
         logo.AnchorPoint = Vector2.new(0.5, 0.5)
         logo.Position = UDim2.new(0.5, 0, 0, 110)
@@ -21080,12 +21324,12 @@ function misc.splash_open()
         track.AnchorPoint = Vector2.new(0.5, 0)
         track.Position = UDim2.new(0.5, 0, 0, 282)
         track.Size = UDim2.fromOffset(420, 8)
-        track.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        track.BackgroundColor3 = Color3.fromRGB(29, 32, 48)
         track.BackgroundTransparency = 1
         track.BorderSizePixel = 0
         track.Parent = center
         local stroke = Instance.new("UIStroke")
-        stroke.Color = Color3.fromRGB(255, 255, 255)
+        stroke.Color = Color3.fromRGB(58, 76, 127)
         stroke.Thickness = 1
         stroke.Transparency = 1
         stroke.Parent = track
@@ -21094,7 +21338,7 @@ function misc.splash_open()
         fill.Name = "Fill"
         fill.Position = UDim2.fromOffset(1, 1)
         fill.Size = UDim2.new(0, 0, 1, -2)
-        fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        fill.BackgroundColor3 = Color3.fromRGB(88, 125, 255)
         fill.BorderSizePixel = 0
         fill.Parent = track
 
@@ -21492,11 +21736,9 @@ local function do_export()
 end
 
 local function build_ui(UI)
-    local icon = load_icon()
     local window = UI:MakeWindow({
-        Name = "Cindral", GuiName = "Cindral", Badge = "Premium",
-        BadgeColors = { text = Color3.fromRGB(255, 196, 80), fill = Color3.fromRGB(42, 39, 36), outline = Color3.fromRGB(126, 101, 53) },
-        Icon = icon, IconWidth = icon and math.floor(28 * ICON_SIZE.w / ICON_SIZE.h + 0.5) or nil,
+        Name = "nosleep.gg", GuiName = "nosleep_gg", Badge = "TDS",
+        BadgeColors = { text = Color3.fromRGB(160, 181, 255), fill = Color3.fromRGB(27, 35, 63), outline = Color3.fromRGB(58, 76, 127) },
     })
     ui.window = window
     ui.lib = UI
@@ -22294,7 +22536,7 @@ local function build_ui(UI)
     local scr = mtab:AddSection({ Name = "Script" })
     scr:AddToggle({
         Name = "Auto Load", Default = state.auto_load ~= false,
-        Description = "Starts Cindral again by itself after every teleport.",
+        Description = "Starts nosleep.gg again by itself after every teleport.",
         Callback = function(v)
             state.auto_load = v
             save_settings()
@@ -22303,6 +22545,21 @@ local function build_ui(UI)
             else
                 say("auto load off - Cindral will not start after the next teleport")
             end
+        end,
+    })
+
+    -- Display language is separate from strategy and game values. All callbacks
+    -- continue receiving their original values, regardless of the visible text.
+    local guiTab = window:MakeTab({ Name = "GUI Settings" })
+    local guiSection = guiTab:AddSection({ Name = "Interface" })
+    guiSection:AddDropdown({
+        Name = "Language", Options = { "English", "Russian" },
+        Default = state.ui_language == "ru" and "Russian" or "English",
+        Description = "Choose the interface language.",
+        Callback = function(v)
+            state.ui_language = v == "Russian" and "ru" or "en"
+            save_settings()
+            UI:SetLanguage(state.ui_language)
         end,
     })
 
