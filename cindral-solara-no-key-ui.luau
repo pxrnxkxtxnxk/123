@@ -27387,7 +27387,7 @@ local function build_ui(UI)
             mascot.Name = "ProfileMascot"
             mascot.BackgroundTransparency = 1
             mascot.AnchorPoint = Vector2.new(0.5, 1)
-            mascot.Position = UDim2.new(0.5, 0, 1, 85)
+            mascot.Position = UDim2.new(0.5, 0, 1, 40)
             mascot.Size = UDim2.new(1, -8, 0, 320)
             mascot.Image = mascot_asset
             mascot.ImageColor3 = Color3.fromRGB(125, 141, 177)
