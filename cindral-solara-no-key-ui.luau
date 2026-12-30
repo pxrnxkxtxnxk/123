@@ -28383,4 +28383,7 @@ do
             list   = list_strategies,
             record = start_recording,
             stop_recording = function(name) return stop_recording(name or "Strat") end,
-        
+        }
+    end
+end
+
