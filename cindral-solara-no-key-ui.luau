@@ -19709,15 +19709,18 @@ function misc.spoof_label(d)
     end
 end
 
--- TDS can parent the overhead BillboardGui outside the character. Watch its
--- labels even if the game fills in the name after creating the GUI.
+-- TDS puts the real overhead name in Workspace.Nametags/<username>/Display.
+-- Watch its labels even if the game fills in the name after creating the GUI.
 function misc.spoof_overhead(d)
     if d:IsA("BillboardGui") then
         for _, child in ipairs(d:GetDescendants()) do misc.spoof_overhead(child) end
         return
     end
     if not (d:IsA("TextLabel") or d:IsA("TextButton")) then return end
-    if not d:FindFirstAncestorOfClass("BillboardGui") then return end
+    local tags = workspace:FindFirstChild("Nametags")
+    local mine = tags and tags:FindFirstChild(Players.LocalPlayer.Name)
+    if not (mine and d:IsDescendantOf(mine))
+        and not d:FindFirstAncestorOfClass("BillboardGui") then return end
     local s = misc.spoof
     if not s.watched[d] then
         s.watched[d] = true
@@ -19739,6 +19742,7 @@ function misc.spoof_roots()
     end
     add(function() return lp:FindFirstChildOfClass("PlayerGui") end)
     add(function() return lp.Character end)
+    add(function() return workspace:FindFirstChild("Nametags"):FindFirstChild(lp.Name) end)
     add(function() return game:GetService("CoreGui"):FindFirstChild("PlayerList") end)
     add(function() return ui.window and ui.window.Root and ui.window:Root() end)
     return roots
