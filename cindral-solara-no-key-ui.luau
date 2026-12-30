@@ -172,6 +172,8 @@ local UI_RU = {
     ["Server: reserved server"] = "Сервер: зарезервированный",
     ["Server: your private server"] = "Сервер: твой приватный",
     ["Server: another player's private server"] = "Сервер: чужой приватный",
+    ["Recorder needs hookmetamethod/getnamecallmethod. Solara does not support recording here. Potassium is an example of an executor to try."] =
+        "Для записи нужны hookmetamethod/getnamecallmethod. В Solara запись не поддерживается. Пример подходящего экзекутора: Potassium.",
     ["PREMIUM VERSION"] = "ПРЕМИУМ", ["TOWER ORDER"] = "ПОРЯДОК БАШЕН",
     ["NEXT TOWERS"] = "СЛЕДУЮЩИЕ БАШНИ", ["AUTO"] = "АВТО",
     ["AUTO SELL TOWERS"] = "АВТОПРОДАЖА БАШЕН", ["ARCADE"] = "АРКАДА",
@@ -22363,6 +22365,7 @@ local function build_ui(UI)
     -- ---- Strategy Recorder ----
     local rtab = window:MakeTab({ Name = "Strategy Recorder" })
     local r = rtab:AddSection({ Name = "Strategy Recorder" })
+    r:AddLabel("Recorder needs hookmetamethod/getnamecallmethod. Solara does not support recording here. Potassium is an example of an executor to try.", true)
     ui.rec_status = r:AddLabel("\u{25CF} Idle")
     ui.rec_log = r:AddLog({ Name = "Recorder log", Height = 190, Mono = false, Default = "Press Record to start recording" })
     for _, line in ipairs(rec.lines) do ui.rec_log:Append(line) end
