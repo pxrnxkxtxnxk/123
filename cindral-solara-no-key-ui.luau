@@ -19665,7 +19665,8 @@ end
 -- ---------------------------------------------------------------------------
 misc.SPOOF_DEFAULT = "nosleepuser"
 misc.spoof = { was = setmetatable({}, { __mode = "k" }), wrote = setmetatable({}, { __mode = "k" }),
-    watched = setmetatable({}, { __mode = "k" }), conns = {}, active = false }
+    watched = setmetatable({}, { __mode = "k" }), align_was = setmetatable({}, { __mode = "k" }),
+    conns = {}, active = false }
 
 -- pure: text with every name in `names` replaced; a name made of plain letters only as
 -- a whole word, so "Leo" leaves "Leopard" alone
@@ -19719,7 +19720,8 @@ function misc.spoof_overhead(d)
     if not (d:IsA("TextLabel") or d:IsA("TextButton")) then return end
     local tags = workspace:FindFirstChild("Nametags")
     local mine = tags and tags:FindFirstChild(Players.LocalPlayer.Name)
-    if not (mine and d:IsDescendantOf(mine))
+    local own_tag = mine and d:IsDescendantOf(mine)
+    if not own_tag
         and not d:FindFirstAncestorOfClass("BillboardGui") then return end
     local s = misc.spoof
     if not s.watched[d] then
@@ -19729,6 +19731,10 @@ function misc.spoof_overhead(d)
         end)
     end
     misc.spoof_label(d)
+    if own_tag and misc.spoof.wrote[d] and d.TextXAlignment ~= Enum.TextXAlignment.Center then
+        if misc.spoof.align_was[d] == nil then misc.spoof.align_was[d] = d.TextXAlignment end
+        d.TextXAlignment = Enum.TextXAlignment.Center
+    end
 end
 
 -- where names are shown: the game's screens, the player list, Cindral itself, and the
@@ -19749,10 +19755,12 @@ function misc.spoof_roots()
 end
 
 function misc.spoof_scan()
+    local tags = workspace:FindFirstChild("Nametags")
+    local own_tag = tags and tags:FindFirstChild(Players.LocalPlayer.Name)
     for _, root in ipairs(misc.spoof_roots()) do
         local ok, all = pcall(function() return root:GetDescendants() end)
         for i, d in ipairs(ok and all or {}) do
-            misc.spoof_label(d)
+            if root == own_tag then misc.spoof_overhead(d) else misc.spoof_label(d) end
             if i % 1500 == 0 then task.wait() end
             if not misc.spoof.active then return end
         end
@@ -19786,8 +19794,12 @@ function misc.spoof_restore()
             elseif d.Text == s.wrote[d] then d.Text = text end
         end)
     end
+    for d, alignment in pairs(s.align_was) do
+        pcall(function() d.TextXAlignment = alignment end)
+    end
     s.was, s.wrote = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
     s.watched = setmetatable({}, { __mode = "k" })
+    s.align_was = setmetatable({}, { __mode = "k" })
 end
 
 -- applies the toggle and the name; called when either changes
