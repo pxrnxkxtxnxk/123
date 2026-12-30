@@ -534,10 +534,36 @@ local function create_plunder_ui(scale)
         sidebar.Parent = root
         corner(sidebar, 8)
 
+        local search = Instance.new("TextBox")
+        search.Name = "TabSearch"
+        search.Position = UDim2.new(0, 8, 0, 8)
+        search.Size = UDim2.new(1, -16, 0, 28)
+        search.BackgroundColor3 = THEME.raised
+        search.BorderSizePixel = 0
+        search.TextColor3 = THEME.text
+        search.PlaceholderColor3 = THEME.dim
+        search.PlaceholderText = "Search tabs..."
+        search.Text = ""
+        search.TextSize = text_px(12)
+        search.TextXAlignment = Enum.TextXAlignment.Left
+        search.ClearTextOnFocus = false
+        search.Parent = sidebar
+        corner(search, 5)
+        local searchPadding = Instance.new("UIPadding")
+        searchPadding.PaddingLeft = UDim.new(0, 8)
+        searchPadding.Parent = search
+        track(search:GetPropertyChangedSignal("Text"):Connect(function()
+            local query = string.lower(search.Text)
+            for _, tab in ipairs(state.tabs) do
+                tab.button.Visible = query == "" or string.find(string.lower(tab.label.Text), query, 1, true) ~= nil
+            end
+        end))
+
         local sidebarList = Instance.new("ScrollingFrame")
         sidebarList.BackgroundTransparency = 1
         sidebarList.BorderSizePixel = 0
-        sidebarList.Size = UDim2.fromScale(1, 1)
+        sidebarList.Position = UDim2.new(0, 0, 0, 40)
+        sidebarList.Size = UDim2.new(1, 0, 1, -40)
         sidebarList.CanvasSize = UDim2.new()
         sidebarList.AutomaticCanvasSize = Enum.AutomaticSize.Y
         sidebarList.ScrollBarThickness = 2
@@ -4775,7 +4801,7 @@ local function save_settings()
             auto_skip = state.auto_skip, auto_gatling = state.auto_gatling, auto_ready = state.auto_ready,
             auto_sell = state.auto_sell, sell_target = state.sell_target, sell_wave = state.sell_wave,
             timescale = state.timescale, auto_dj = state.auto_dj, auto_mercenary = state.auto_mercenary,
-            auto_load = state.auto_load ~= false, cur_on = state.cur_on, cur_kind = state.cur_kind,
+            auto_load = state.auto_load ~= false, cur_on = state.cur_on, cur_kind = state.cur_kind, cur_limits = state.cur_limits,
             auto_chain = state.auto_chain, auto_caravan = state.auto_caravan,
             arcade_on = state.arcade_on, arcade_mode = state.arcade_mode,
             spoof_on = state.spoof_on, spoof_name = state.spoof_name,
@@ -4844,7 +4870,14 @@ local function load_settings()
     state.auto_dj = data.auto_dj == true
     state.auto_load = data.auto_load ~= false   -- on unless turned off
     state.cur_on = data.cur_on == true
-    state.cur_kind = (data.cur_kind == "Coins") and "Coins" or "Gems"
+    state.cur_kind = (data.cur_kind == "Coins" or data.cur_kind == "Premium Coins") and data.cur_kind or "Gems"
+    state.cur_limits = {}
+    if type(data.cur_limits) == "table" then
+        for _, name in ipairs({ "Coins", "Premium Coins", "Gems" }) do
+            local n = tonumber(data.cur_limits[name])
+            if n and n > 0 and n < math.huge then state.cur_limits[name] = math.floor(n) end
+        end
+    end
     state.auto_mercenary = data.auto_mercenary == true
     state.auto_chain = data.auto_chain == true
     state.auto_caravan = data.auto_caravan == true
@@ -15356,7 +15389,8 @@ local function queue_self()
     local file, why = find_self_file()
     if not file then
         if type(config.self_url) == "string" and config.self_url ~= "" then
-            pcall(env.queue_on_teleport, self_loader_snippet(('loadstring(game:HttpGet(%q))()'):format(config.self_url)))
+            local ok, result = pcall(env.queue_on_teleport, self_loader_snippet(('loadstring(game:HttpGet(%q))()'):format(config.self_url)))
+            if not ok or result == false then return "teleports: failed to queue: " .. tostring(result) end
             state.self_queued = true
             return "teleports: will re-run after teleporting (from the web link)"
         end
@@ -15364,7 +15398,8 @@ local function queue_self()
             :format(config.self_file, why or "no file access")
     end
     -- skipped if something else (the autoexec loader) already started it in the new server
-    pcall(env.queue_on_teleport, self_loader_snippet(('loadstring(readfile(%q))()'):format(file)))
+    local ok, result = pcall(env.queue_on_teleport, self_loader_snippet(('loadstring(readfile(%q))()'):format(file)))
+    if not ok or result == false then return "teleports: failed to queue: " .. tostring(result) end
     state.self_queued = true
     return ("teleports: will re-run after teleporting (from %s)"):format(file)
 end
@@ -18323,6 +18358,7 @@ function misc.earn_set_total(base, got)
     if got and lp then
         state.earn_total = { id = lp.UserId, coins = base.coins + got.coins, gems = base.gems + got.gems }
         save_settings()
+        if misc.enforce_currency_limit then misc.enforce_currency_limit() end
     end
     return misc.earn_total()
 end
@@ -18566,7 +18602,8 @@ end
 -- ---------------------------------------------------------------------------
 misc.CURRENCY = { gems = { strategy = "Gem farm (hardcore)", mode = "Hardcore",
     map = "Wretched Front", required = "Farm, Boomerang, Crook Boss" },
-    coins = { required = "Scout, Soldier (Must be lvl 15)" } }
+    coins = { required = "Scout, Soldier (Must be lvl 15)" },
+    premium_coins = { required = "Trapper, Gatling Gun, DJ Booth, Mercenary Base, Hacker" } }
 misc.cur = { started = false, status = "Idle", lobby_tried = false, match_tried = false, tries = 0 }
 
 function misc.cur_say(text)
@@ -18574,9 +18611,28 @@ function misc.cur_say(text)
     print("[cindral] currency: " .. text)
 end
 
+function misc.enforce_currency_limit()
+    if not state.cur_on then return false end
+    local limit = state.cur_limits and state.cur_limits[state.cur_kind]
+    if not limit or limit <= 0 then return false end
+    local total = misc.earn_total()
+    local earned = state.cur_kind == "Gems" and total.gems or total.coins
+    if earned < limit then return false end
+    state.cur_on = false
+    if run.active and run.progress then stop_run("Idle") end
+    if ui.cur_toggle then pcall(function() ui.cur_toggle:Set(false, true) end) end
+    misc.cur_say(("target reached: %d / %d"):format(earned, limit))
+    save_settings()
+    return true
+end
+
 -- the coin farm is what is running (it shares the match part of Auto Progress)
+function misc.premium_coins_on()
+    return state.cur_on == true and state.cur_kind == "Premium Coins" and not state.progress_on
+end
+
 function misc.coins_on()
-    return state.cur_on == true and state.cur_kind == "Coins" and not state.progress_on
+    return state.cur_on == true and (state.cur_kind == "Coins" or state.cur_kind == "Premium Coins") and not state.progress_on
 end
 
 -- returns true to be called again at once (vote boards still loading)
@@ -18598,6 +18654,16 @@ function misc.coin_step()
         c.status = "reading your towers"
         return
     end
+    if misc.premium_coins_on() then
+        local missing = {}
+        for _, name in ipairs({ "Trapper", "Gatling Gun", "DJ Booth", "Mercenary Base", "Hacker" }) do
+            if not owned[name] then missing[#missing + 1] = name end
+        end
+        if #missing > 0 then
+            c.status = "missing towers: " .. table.concat(missing, ", ")
+            return
+        end
+    end
     local values = misc.session_search("Values")
     if type(values) ~= "table" then
         c.status = "reading your level"
@@ -18607,7 +18673,8 @@ function misc.coin_step()
     misc.update_progress_stage(owned, values.Level)
     local ok, why = start_run(misc.progress_strategy())
     c.coin_retry_at = os.clock() + 60          -- joins again if no match took us by then
-    misc.cur_say(ok and ("joining %s to farm coins"):format(state.progress_stage2 and "Molten" or "Easy")
+    local mode = misc.premium_coins_on() and "Fallen" or (state.progress_stage2 and "Molten" or "Easy")
+    misc.cur_say(ok and ("joining %s to farm coins"):format(mode)
         or ("cannot start: " .. tostring(why)))
 end
 
@@ -18648,7 +18715,7 @@ end
 
 function misc.cur_step()
     local c = misc.cur
-    if state.cur_kind == "Coins" then return misc.coin_step() end
+    if state.cur_kind == "Coins" or state.cur_kind == "Premium Coins" then return misc.coin_step() end
     local cfg = misc.CURRENCY.gems
     local where = phase()
     if where == "lobby" then
@@ -18670,8 +18737,10 @@ function misc.start_currency()
             if misc.cur.again then task.wait() else task.wait(misc.cur.tries > 0 and 2 or 0.5) end
             misc.cur.again = false
             if state.cur_on and (not state.leaving or misc.coins_on()) then
-                local ok, again = pcall(misc.cur_step)
-                misc.cur.again = ok and again == true
+                if not misc.enforce_currency_limit() and not (phase() == "lobby" and state.earn_pending) then
+                    local ok, again = pcall(misc.cur_step)
+                    misc.cur.again = ok and again == true
+                end
             end
         end
     end)
@@ -19750,6 +19819,7 @@ end
 -- unlocks its mode. Decided in the lobby and saved, so the match (a fresh load) knows
 -- it too. Shared by Auto Progression and the coin farm.
 function misc.progress_maps()
+    if misc.premium_coins_on() and #misc.WIN_MAPS > 0 then return misc.WIN_MAPS end
     if state.progress_on and state.progress_max and state.progress_win and #misc.WIN_MAPS > 0 then return misc.WIN_MAPS end
     if state.progress_stage2 and #misc.PROGRESS_MAPS_2 > 0 then return misc.PROGRESS_MAPS_2 end
     return misc.PROGRESS_MAPS
@@ -19824,7 +19894,7 @@ end
 -- is a winning strategy played in this match: Auto Gatling and Auto DJ are on for it (the gun
 -- only shoots when it is controlled; Auto DJ was on when the user recorded it, 2026-12-26)
 function misc.win_match()
-    if not state.progress_on then return false end
+    if not state.progress_on and not misc.premium_coins_on() then return false end
     for _, entry in ipairs(misc.WIN_MAPS) do if misc.progress.farm_strat == entry.strategy then return true end end
     return false
 end
@@ -20316,7 +20386,7 @@ function misc.webhook_info()
         status = state.progress_on and misc.progress.status or "Idle",
     }
     if not state.progress_on then
-        if state.cur_on then info.kind, info.status = state.cur_kind == "Coins" and "Coin farm" or "Gem farm", misc.cur.status
+        if state.cur_on then info.kind, info.status = state.cur_kind ~= "Gems" and "Coin farm" or "Gem farm", misc.cur.status
         elseif state.xp_on then info.kind, info.status = "Tower XP farm", misc.xp.status end
     end
     if phase() == "lobby" then
@@ -21797,14 +21867,16 @@ local function build_ui(UI)
     local cur = curtab:AddSection({ Name = "Currency" })
     ui.cur_status = cur:AddLabel("\u{25CF} Idle")
     cur:AddDropdown({
-        Name = "Currency", Options = { "Coins", "Gems" }, Default = state.cur_kind or "Gems",
+        Name = "Currency", Options = { "Coins", "Premium Coins", "Gems" }, Default = state.cur_kind or "Gems",
         Description = "Select what to farm.",
         Callback = function(v)
             state.cur_kind = v
             save_settings()
             if ui.cur_req then
-                pcall(function() ui.cur_req:SetDescription(misc.CURRENCY[v == "Coins" and "coins" or "gems"].required) end)
+                local key = v == "Premium Coins" and "premium_coins" or (v == "Coins" and "coins" or "gems")
+                pcall(function() ui.cur_req:SetDescription(misc.CURRENCY[key].required) end)
             end
+            if ui.cur_limit then ui.cur_limit:Set((state.cur_limits or {})[v] or "", true) end
             -- switched while farming: the lobby starts over with the new pick
             if state.cur_on and phase() == "lobby" then
                 if run.active and run.progress then stop_run("Idle") end
@@ -21813,7 +21885,28 @@ local function build_ui(UI)
         end,
     })
     ui.cur_req = cur:AddActionRow({ Name = "Requirements (Tower)", Buttons = {},
-        Description = misc.CURRENCY[state.cur_kind == "Coins" and "coins" or "gems"].required })
+        Description = misc.CURRENCY[state.cur_kind == "Premium Coins" and "premium_coins" or (state.cur_kind == "Coins" and "coins" or "gems")].required })
+    ui.cur_limit = cur:AddTextbox({
+        Name = "Amount to Farm", Placeholder = "No limit",
+        Description = "Stops after earning this amount; leave blank for no limit.",
+        Default = (state.cur_limits or {})[state.cur_kind] or "",
+        Callback = function(value)
+            local text = tostring(value):match("^%s*(.-)%s*$")
+            local number = tonumber(text)
+            state.cur_limits = state.cur_limits or {}
+            if text == "" then
+                state.cur_limits[state.cur_kind] = nil
+            elseif number and number >= 1 and number < math.huge and number == math.floor(number) then
+                state.cur_limits[state.cur_kind] = number
+            else
+                ui.cur_limit:Set(state.cur_limits[state.cur_kind] or "", true)
+                misc.cur_say("enter a positive whole number, or leave the limit blank")
+                return
+            end
+            save_settings()
+            misc.enforce_currency_limit()
+        end,
+    })
     ui.cur_toggle = cur:AddToggle({
         Name = "Start Currency Farm", Default = state.cur_on == true,
         Description = "Farms the picked currency, match after match.",
@@ -21831,12 +21924,12 @@ local function build_ui(UI)
                 end
                 misc.cur.lobby_tried, misc.cur.match_tried, misc.cur.tries = false, false, 0
                 misc.cur.coin_retry_at = nil
-                queue_self()
             else
                 if run.active and run.progress then stop_run("Idle") end
                 misc.cur_say("Idle")
             end
             save_settings()
+            if v then say((queue_self():gsub("^teleports:", "Auto load:"))) end
         end,
     })
 
