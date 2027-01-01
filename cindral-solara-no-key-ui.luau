@@ -203,9 +203,9 @@ local UI_RU = {
     ["Railgun"] = "Реилган", ["Enable Railgun"] = "Включить реилган", ["Auto DJ"] = "Авто DJ",
     ["Show Railgun window"] = "Показывать окно Railgun",
     ["Shows the separate Railgun controls. Combat keeps running when hidden."] = "Показывает отдельное управление Railgun. При скрытии бой продолжается.",
-    ["Private Server"] = "Приватный сервер", ["Open Link"] = "Открыть ссылку",
-    ["Opens your private server invite, or copies it if opening links is unavailable."] =
-        "Открывает приглашение на сервер или копирует ссылку, если открытие недоступно.",
+    ["Private Server"] = "Приватный сервер",
+    ["Copies the invite link. Open it in your browser to join the server."] =
+        "Копирует приглашение. Открой его в браузере для входа на сервер.",
     ["Auto Mercenary"] = "Авто Mercenary", ["Auto Chain Commander"] = "Автоцепочка Commander",
     ["Auto Support Caravan"] = "Авто Support Caravan", ["Auto Necromancer"] = "Авто Necromancer",
     ["Auto Skip Dialogue"] = "Пропуск диалогов", ["Auto Unfreeze"] = "Авторазморозка",
@@ -28491,21 +28491,8 @@ local function build_ui(UI)
     local private_server_url = "https://www.roblox.com/share?code=802049053e39fb4e9288064547e169b2&type=Server"
     util:AddActionRow({
         Name = "Private Server",
-        Description = "Opens your private server invite, or copies it if opening links is unavailable.",
-        Buttons = {{ Text = "Open Link", Callback = function()
-            local opener = api("open_url") or api("openurl")
-            local syn = lookup("syn")
-            if not opener and type(syn) == "table" then
-                opener = type(syn.open_url) == "function" and syn.open_url or nil
-            end
-            if opener then
-                local ok, result = pcall(opener, private_server_url)
-                if ok and result ~= false then
-                    say(state.ui_language == "ru" and "Ссылка открыта. Подтверди запуск Roblox, если появится запрос."
-                        or "Private server invite opened. Confirm the Roblox prompt if shown.")
-                    return
-                end
-            end
+        Description = "Copies the invite link. Open it in your browser to join the server.",
+        Buttons = {{ Text = "Copy Link", Callback = function()
             if env.setclipboard then
                 local ok = pcall(env.setclipboard, private_server_url)
                 if ok then
@@ -28514,8 +28501,8 @@ local function build_ui(UI)
                     return
                 end
             end
-            say((state.ui_language == "ru" and "Не удалось открыть или скопировать ссылку: "
-                or "Could not open or copy the link: ") .. private_server_url)
+            say((state.ui_language == "ru" and "Не удалось скопировать ссылку: "
+                or "Could not copy the link: ") .. private_server_url)
         end }},
     })
 
