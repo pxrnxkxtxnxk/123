@@ -20934,6 +20934,76 @@ function misc.start_gatling_skin()
         for _, d in ipairs(gui:GetDescendants()) do pcall(skin, d) end
         for _, d in ipairs(smart_window:GetDescendants()) do style_toggle_row(d) end
         if window_root then
+            local main_gui = ui.window and ui.window.Root and ui.window:Root()
+            local mini_source = main_gui and main_gui:FindFirstChild("Minimized")
+            local rail_mini
+            if mini_source and mini_source:IsA("TextButton") then
+                rail_mini = mini_source:Clone()
+                rail_mini.Name = "NosleepRailgunMini"
+                for _, child in ipairs(rail_mini:GetChildren()) do
+                    if child:IsA("GuiObject") then child:Destroy() end
+                end
+                rail_mini.Position = UDim2.new(0, 160, 0.18, 0)
+                rail_mini.Text = "R"
+                rail_mini.Font = Enum.Font.GothamBold
+                rail_mini.TextSize = 34
+                rail_mini.TextColor3 = palette.white
+                rail_mini.Visible = false
+                rail_mini.Parent = gui
+            end
+            local expanded_size, expanded_clip = window_root.Size, window_root.ClipsDescendants
+            if window_root.AbsoluteSize.Y < 120 then
+                expanded_size = UDim2.fromOffset(math.max(620, window_root.AbsoluteSize.X), 425)
+            end
+            local function minimize_railgun()
+                if not rail_mini then return end
+                if window_root.AbsoluteSize.Y >= 120 then expanded_size = window_root.Size end
+                window_root.Visible = false
+                rail_mini.Visible = true
+            end
+            local function restore_railgun()
+                window_root.Size = expanded_size
+                window_root.ClipsDescendants = expanded_clip
+                local elements = window_root:FindFirstChild("Elements")
+                if elements and elements:IsA("GuiObject") then elements.Visible = true end
+                window_root.Visible = true
+                if rail_mini then rail_mini.Visible = false end
+            end
+            if rail_mini then
+                local uis = game:GetService("UserInputService")
+                local pressing, moved, press_at, start_pos = false, false, nil, nil
+                connections[#connections + 1] = rail_mini.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch then
+                        pressing, moved, press_at, start_pos = true, false, input.Position, rail_mini.Position
+                    end
+                end)
+                connections[#connections + 1] = uis.InputChanged:Connect(function(input)
+                    if not pressing then return end
+                    if input.UserInputType == Enum.UserInputType.MouseMovement
+                        or input.UserInputType == Enum.UserInputType.Touch then
+                        local delta = input.Position - press_at
+                        if math.abs(delta.X) + math.abs(delta.Y) >= 5 then moved = true end
+                        if moved then
+                            rail_mini.Position = UDim2.new(start_pos.X.Scale, start_pos.X.Offset + delta.X,
+                                start_pos.Y.Scale, start_pos.Y.Offset + delta.Y)
+                        end
+                    end
+                end)
+                connections[#connections + 1] = uis.InputEnded:Connect(function(input)
+                    if pressing and (input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch) then
+                        pressing = false
+                        if not moved then restore_railgun() end
+                    end
+                end)
+                connections[#connections + 1] = window_root:GetPropertyChangedSignal("Size"):Connect(function()
+                    if window_root.Visible and window_root.AbsoluteSize.Y < 120 then
+                        task.defer(minimize_railgun)
+                    end
+                end)
+                if window_root.AbsoluteSize.Y < 120 then task.defer(minimize_railgun) end
+            end
             local origin = window_root.AbsolutePosition
             local right = origin.X + window_root.AbsoluteSize.X
             local header_controls, by_x = {}, {}
@@ -21029,14 +21099,8 @@ function misc.start_gatling_skin()
                 bar.BackgroundColor3 = palette.dim
                 bar.BorderSizePixel = 0
                 bar.Parent = min
-                local expanded_size, expanded_clip = window_root.Size, window_root.ClipsDescendants
-                local collapsed = false
                 connections[#connections + 1] = min.MouseButton1Click:Connect(function()
-                    collapsed = not collapsed
-                    window_root.ClipsDescendants = collapsed or expanded_clip
-                    window_root.Size = collapsed
-                        and UDim2.new(expanded_size.X.Scale, expanded_size.X.Offset, 0, header_y)
-                        or expanded_size
+                    minimize_railgun()
                 end)
             else
                 warn("[nosleep] Railgun header controls not found: " .. tostring(#header_controls))
