@@ -150,8 +150,8 @@ local UI_RU = {
     ["Start Currency Farm"] = "Начать фарм валюты",
     ["Farms the picked currency, match after match."] = "Фармит выбранную валюту матч за матчем.",
     ["Return to Private Lobby"] = "Возвращаться в приватное лобби",
-    ["For Premium Coins only: use Back to Lobby instead of Play Again. Leave off for VIP or Gems."] =
-        "Только для премиум-монет: выходить в лобби вместо Play Again. Для VIP и гемов оставь выключенным.",
+    ["For Premium Coins only: returns to the lobby to keep the private server."] =
+        "Только для премиум-монет: выходит в лобби, чтобы сохранить приватный сервер.",
     ["Strategy name"] = "Название стратегии", ["Recorder"] = "Запись",
     ["Records actions in the match and saves them as a strategy."] = "Записывает действия в матче и сохраняет стратегию.",
     ["Open Inventory"] = "Открыть инвентарь", ["Pops up the tower inventory mid-recording."] = "Открывает инвентарь башен во время записи.",
@@ -28562,7 +28562,7 @@ local function build_ui(UI)
     })
     cur:AddToggle({
         Name = "Return to Private Lobby", Default = state.cur_private_lobby == true,
-        Description = "For Premium Coins only: use Back to Lobby instead of Play Again. Leave off for VIP or Gems.",
+        Description = "For Premium Coins only: returns to the lobby to keep the private server.",
         Callback = function(v)
             state.cur_private_lobby = v
             save_settings()
