@@ -200,7 +200,12 @@ local UI_RU = {
     ["Tap towers in the order to buy them. Not picked = skipped."] = "Выбирай башни в порядке покупки. Не выбранные пропускаются.",
     ["All (default order)"] = "Все (порядок по умолчанию)",
     ["Loading towers..."] = "Загрузка башен...", ["Next Towers"] = "Следующие башни",
-    ["Auto Gatling"] = "Авто Gatling", ["Auto DJ"] = "Авто DJ",
+    ["Railgun"] = "Реилган", ["Enable Railgun"] = "Включить реилган", ["Auto DJ"] = "Авто DJ",
+    ["Show Railgun window"] = "Показывать окно Railgun",
+    ["Shows the separate Railgun controls. Combat keeps running when hidden."] = "Показывает отдельное управление Railgun. При скрытии бой продолжается.",
+    ["Private Server"] = "Приватный сервер", ["Open Link"] = "Открыть ссылку",
+    ["Opens your private server invite, or copies it if opening links is unavailable."] =
+        "Открывает приглашение на сервер или копирует ссылку, если открытие недоступно.",
     ["Auto Mercenary"] = "Авто Mercenary", ["Auto Chain Commander"] = "Автоцепочка Commander",
     ["Auto Support Caravan"] = "Авто Support Caravan", ["Auto Necromancer"] = "Авто Necromancer",
     ["Auto Skip Dialogue"] = "Пропуск диалогов", ["Auto Unfreeze"] = "Авторазморозка",
@@ -2959,7 +2964,7 @@ function misc.log_file(name, text)
 end
 local state = { status = "Idle", note = "", selected = nil, enabled = false, restart = false, restart_match = true, modifiers = {},
     progress_mode = "None", progress_on = false, ui_language = "ru", gui_dark = false, gui_blur = false,
-    gui_particles = false, gui_particle_style = "Snow", gui_nosleepboy = true,
+    gui_particles = false, gui_particle_style = "Snow", gui_nosleepboy = true, gui_railgun_window = true,
                 editing = nil, pending_delete = nil, pending_at = 0 }
 
 -- ---------------------------------------------------------------------------
@@ -6387,7 +6392,7 @@ local function save_settings()
             selected = state.selected, enabled = state.enabled, restart = state.restart,
             ui_language = state.ui_language, gui_dark = state.gui_dark, gui_blur = state.gui_blur,
             gui_particles = state.gui_particles, gui_particle_style = state.gui_particle_style,
-            gui_nosleepboy = state.gui_nosleepboy,
+            gui_nosleepboy = state.gui_nosleepboy, gui_railgun_window = state.gui_railgun_window,
             anti_lag = state.anti_lag, black_screen = state.black_screen,
             modifiers = state.modifiers, auto_modifiers = state.auto_modifiers,
             progress_mode = state.progress_mode, progress_on = state.progress_on, progress_stage2 = state.progress_stage2, progress_stage3 = state.progress_stage3,
@@ -6427,6 +6432,7 @@ local function load_settings()
     state.gui_blur = data.gui_blur == true
     state.gui_particles = data.gui_particles == true
     state.gui_nosleepboy = data.gui_nosleepboy ~= false
+    state.gui_railgun_window = data.gui_railgun_window ~= false
     state.gui_particle_style = (data.gui_particle_style == "Sakura" or data.gui_particle_style == "Rain")
         and data.gui_particle_style or "Snow"
     state.enabled  = data.enabled == true
@@ -20556,6 +20562,258 @@ function misc.start_auto_ready()
     end)
 end
 
+local RAILGUN_ICONS_B64 = table.concat({
+    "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",
+    "s9DboIuPwAAAAASUVORK5CYII=",
+})
+
+-- The external Gatling helper owns its controls. Recolour only its Luna UI
+-- instances, leaving every callback and the helper's farm logic untouched.
+local gatling_skin_started = false
+function misc.refresh_gatling_window()
+    local gui = misc.gatling_gui
+    if gui and gui.Parent and gui:IsA("ScreenGui") then
+        gui.Enabled = state.gui_railgun_window == true
+    end
+end
+function misc.start_gatling_skin()
+    if gatling_skin_started then return end
+    gatling_skin_started = true
+    task.spawn(function()
+        local core = game:GetService("CoreGui")
+        local gui, title_label
+        for _ = 1, 80 do
+            local candidate = core:FindFirstChild("Luna UI")
+            if candidate then
+                for _, d in ipairs(candidate:GetDescendants()) do
+                    if d:IsA("TextLabel") and d.Text:find("The Railgun", 1, true) then
+                        gui, title_label = candidate, d
+                        break
+                    end
+                end
+            end
+            if gui then break end
+            task.wait(0.5)
+        end
+        if not gui then return end
+        misc.gatling_gui = gui
+        misc.refresh_gatling_window()
+
+        local palette = {
+            bg = Color3.fromRGB(13, 14, 23),
+            panel = Color3.fromRGB(20, 22, 34),
+            raised = Color3.fromRGB(29, 33, 49),
+            stroke = Color3.fromRGB(55, 66, 94),
+            blue = Color3.fromRGB(80, 113, 245),
+            blue_light = Color3.fromRGB(125, 151, 255),
+        }
+        local function is_ours(c)
+            for _, v in pairs(palette) do if c == v then return true end end
+            return false
+        end
+        local function recolour(c)
+            if is_ours(c) then return c end
+            local _, saturation, value = c:ToHSV()
+            if saturation > 0.30 and value > 0.30 then return palette.blue end
+            if value < 0.09 then return palette.bg end
+            if value < 0.17 then return palette.panel end
+            if value < 0.30 then return palette.raised end
+            return c
+        end
+        local connections = {}
+        local icon_sheet = load_embedded("nosleep-railgun-icons.png", RAILGUN_ICONS_B64)
+        local window_root = title_label
+        while window_root and window_root ~= gui do
+            if window_root:IsA("GuiObject") and window_root.AbsoluteSize.X >= 500
+                and window_root.AbsoluteSize.Y >= 300 then break end
+            window_root = window_root.Parent
+        end
+        if window_root == gui then window_root = nil end
+        local function rename_title()
+            if title_label and title_label.Parent and title_label.Text ~= "nosleep.gg Railgun" then
+                title_label.Text = "nosleep.gg Railgun"
+            end
+        end
+        rename_title()
+        connections[#connections + 1] = title_label:GetPropertyChangedSignal("Text"):Connect(rename_title)
+        for _, d in ipairs(gui:GetDescendants()) do
+            if d:IsA("TextLabel") and d ~= title_label and d.Text:find("Improved by N", 1, true) then
+                d.Visible = false
+            end
+        end
+        local icons_applied = false
+        local function apply_sidebar_icons()
+            if icons_applied or not icon_sheet or not window_root or not window_root.Parent then return end
+            local origin = window_root.AbsolutePosition
+            local choices = {}
+            for _, d in ipairs(gui:GetDescendants()) do
+                if d:IsA("GuiButton") and d.AbsoluteSize.X >= 24 and d.AbsoluteSize.X <= 60
+                    and d.AbsoluteSize.Y >= 24 and d.AbsoluteSize.Y <= 60 then
+                    local x = d.AbsolutePosition.X - origin.X
+                    local y = d.AbsolutePosition.Y - origin.Y
+                    if x >= 0 and x <= 70 and y >= 40 and y <= 165 then
+                        choices[#choices + 1] = d
+                    end
+                end
+            end
+            table.sort(choices, function(a, b) return a.AbsolutePosition.Y < b.AbsolutePosition.Y end)
+            if #choices < 2 or choices[2].AbsolutePosition.Y - choices[1].AbsolutePosition.Y < 25 then return end
+            for i = 1, 2 do
+                local button = choices[i]
+                if button:IsA("ImageButton") then button.ImageTransparency = 1 end
+                if button:IsA("TextButton") then button.TextTransparency = 1 end
+                for _, child in ipairs(button:GetDescendants()) do
+                    if child:IsA("ImageLabel") or child:IsA("ImageButton") then child.ImageTransparency = 1
+                    elseif child:IsA("TextLabel") or child:IsA("TextButton") then child.TextTransparency = 1 end
+                end
+                local icon = Instance.new("ImageLabel")
+                icon.Name = "NosleepRailgunIcon"
+                icon.BackgroundTransparency = 1
+                icon.AnchorPoint = Vector2.new(0.5, 0.5)
+                icon.Position = UDim2.fromScale(0.5, 0.5)
+                icon.Size = UDim2.fromOffset(28, 28)
+                icon.Image = icon_sheet
+                icon.ImageRectSize = Vector2.new(64, 64)
+                icon.ImageRectOffset = Vector2.new((i - 1) * 64, 0)
+                icon.ScaleType = Enum.ScaleType.Fit
+                icon.ZIndex = button.ZIndex + 1
+                icon.Parent = button
+            end
+            icons_applied = true
+        end
+        task.defer(apply_sidebar_icons)
+        task.delay(1, apply_sidebar_icons)
+        local watched = setmetatable({}, { __mode = "k" })
+        local alive = true
+        local function skin(d)
+            if not alive or watched[d] then return end
+            watched[d] = true
+            if d:IsA("GuiObject") then
+                local function paint_background()
+                    local c = recolour(d.BackgroundColor3)
+                    if d.BackgroundColor3 ~= c then d.BackgroundColor3 = c end
+                end
+                paint_background()
+                connections[#connections + 1] = d:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint_background)
+                if d:IsA("ScrollingFrame") then d.ScrollBarImageColor3 = palette.stroke end
+            elseif d:IsA("UIStroke") then
+                local function paint_stroke()
+                    local c = recolour(d.Color)
+                    if c == d.Color and not is_ours(c) then c = palette.stroke end
+                    if d.Color ~= c then d.Color = c end
+                end
+                paint_stroke()
+                connections[#connections + 1] = d:GetPropertyChangedSignal("Color"):Connect(paint_stroke)
+            elseif d:IsA("UIGradient") then
+                local function paint_gradient()
+                    local points, changed = {}, false
+                    for _, point in ipairs(d.Color.Keypoints) do
+                        local c = recolour(point.Value)
+                        local _, saturation, value = point.Value:ToHSV()
+                        if saturation > 0.30 and value > 0.30 and point.Time > 0.5 then
+                            c = palette.blue_light
+                        end
+                        if c ~= point.Value then changed = true end
+                        points[#points + 1] = ColorSequenceKeypoint.new(point.Time, c)
+                    end
+                    if changed then d.Color = ColorSequence.new(points) end
+                end
+                paint_gradient()
+                connections[#connections + 1] = d:GetPropertyChangedSignal("Color"):Connect(paint_gradient)
+            end
+        end
+        for _, d in ipairs(gui:GetDescendants()) do pcall(skin, d) end
+        connections[#connections + 1] = gui.DescendantAdded:Connect(function(d)
+            task.defer(function() if alive then pcall(skin, d) end end)
+        end)
+        gui.Destroying:Connect(function()
+            alive = false
+            if misc.gatling_gui == gui then misc.gatling_gui = nil end
+            for _, c in ipairs(connections) do c:Disconnect() end
+        end)
+    end)
+end
+
 local gatling_started = false
 function misc.run_gatling()
     local g = exec_genv()
@@ -20576,8 +20834,9 @@ function misc.run_gatling()
     end
     task.spawn(function()
         local r_ok, rerr = pcall(fn)
-        if not r_ok then say("auto gatling script error: " .. tostring(rerr)) end
+        if not r_ok then say("Railgun script error: " .. tostring(rerr)) end
     end)
+    misc.start_gatling_skin()
     return true
 end
 
@@ -20595,7 +20854,7 @@ function misc.start_auto_gatling()
                and current_wave() then
                 done = true
                 local ok, why = misc.run_gatling()
-                say(ok and "auto gatling started" or ("auto gatling: " .. tostring(why)))
+                say(ok and "Railgun started" or ("Railgun: " .. tostring(why)))
             end
         end
     end)
@@ -27615,15 +27874,6 @@ local function build_ui(UI)
         end,
     })
     au:AddToggle({
-        Name = "Auto Gatling", Default = state.auto_gatling == true,
-        Description = "Needs a Gatling Gun. Starts by itself; rejoin to stop it.",
-        Callback = function(v)
-            state.auto_gatling = v
-            save_settings()
-        end,
-    })
-
-    au:AddToggle({
         Name = "Enable TimeScale", Default = state.timescale == true,
         Description = "Uses a Timescale Ticket each match for 2x speed.",
         Callback = function(v)
@@ -27764,6 +28014,27 @@ local function build_ui(UI)
             state.auto_sell = v
             save_settings()
             if v and not state.sell_wave then say("auto sell: enter a wave number first") end
+        end,
+    })
+
+    -- ---- Railgun ----
+    local railtab = window:MakeTab({ Name = "Railgun" })
+    local railsec = railtab:AddSection({ Name = "Railgun" })
+    railsec:AddToggle({
+        Name = "Enable Railgun", Default = state.auto_gatling == true,
+        Description = "Needs a Gatling Gun. Starts by itself; rejoin to stop it.",
+        Callback = function(v)
+            state.auto_gatling = v
+            save_settings()
+        end,
+    })
+    railsec:AddToggle({
+        Name = "Show Railgun window", Default = state.gui_railgun_window == true,
+        Description = "Shows the separate Railgun controls. Combat keeps running when hidden.",
+        Callback = function(v)
+            state.gui_railgun_window = v
+            save_settings()
+            misc.refresh_gatling_window()
         end,
     })
 
@@ -28216,6 +28487,36 @@ local function build_ui(UI)
             save_settings()
             if state.spoof_on then misc.set_spoof() end
         end,
+    })
+    local private_server_url = "https://www.roblox.com/share?code=802049053e39fb4e9288064547e169b2&type=Server"
+    util:AddActionRow({
+        Name = "Private Server",
+        Description = "Opens your private server invite, or copies it if opening links is unavailable.",
+        Buttons = {{ Text = "Open Link", Callback = function()
+            local opener = api("open_url") or api("openurl")
+            local syn = lookup("syn")
+            if not opener and type(syn) == "table" then
+                opener = type(syn.open_url) == "function" and syn.open_url or nil
+            end
+            if opener then
+                local ok, result = pcall(opener, private_server_url)
+                if ok and result ~= false then
+                    say(state.ui_language == "ru" and "Ссылка открыта. Подтверди запуск Roblox, если появится запрос."
+                        or "Private server invite opened. Confirm the Roblox prompt if shown.")
+                    return
+                end
+            end
+            if env.setclipboard then
+                local ok = pcall(env.setclipboard, private_server_url)
+                if ok then
+                    say(state.ui_language == "ru" and "Ссылка скопирована. Вставь её в браузер."
+                        or "Private server link copied. Paste it into your browser.")
+                    return
+                end
+            end
+            say((state.ui_language == "ru" and "Не удалось открыть или скопировать ссылку: "
+                or "Could not open or copy the link: ") .. private_server_url)
+        end }},
     })
 
     local scr = mtab:AddSection({ Name = "Script" })
