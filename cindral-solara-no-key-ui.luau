@@ -181,7 +181,7 @@ local UI_RU = {
     ["Server: another player's private server"] = "Сервер: чужой приватный",
     ["Recorder needs hookmetamethod/getnamecallmethod. Solara does not support recording here. Potassium is an example of an executor to try."] =
         "Для записи нужны hookmetamethod/getnamecallmethod. В Solara запись не поддерживается. Пример подходящего экзекутора: Potassium.",
-    ["PREMIUM VERSION"] = "ПРЕМИУМ", ["TOWER ORDER"] = "ПОРЯДОК БАШЕН",
+    ["TOWER ORDER"] = "ПОРЯДОК БАШЕН",
     ["NEXT TOWERS"] = "СЛЕДУЮЩИЕ БАШНИ", ["AUTO"] = "АВТО",
     ["AUTO SELL TOWERS"] = "АВТОПРОДАЖА БАШЕН", ["ARCADE"] = "АРКАДА",
     ["CURRENCY"] = "ВАЛЮТА", ["TOWER XP FARM"] = "ФАРМ ОПЫТА БАШЕН",
@@ -192,7 +192,7 @@ local UI_RU = {
     ["SCRIPT"] = "СКРИПТ", ["INTERFACE"] = "ИНТЕРФЕЙС",
     ["Wins"] = "Победы", ["Losses"] = "Поражения", ["Win Ratio"] = "Процент побед",
     ["Level"] = "Уровень", ["Socials"] = "Ссылки", ["Features"] = "Возможности",
-    ["Premium Version"] = "Премиум", ["Auto Max Options"] = "Цель Auto Max",
+    ["Auto Max Options"] = "Цель Auto Max",
     ["Choose what Auto Max should complete."] = "Выбери цель автоматической прокачки.",
     ["Start Auto Max Account"] = "Начать Auto Max",
     ["Automatically progresses and maxes your account."] = "Автоматически развивает аккаунт.",
@@ -27802,7 +27802,7 @@ local function build_ui(UI)
 
     -- [premium] the build leaves this part out of Standard
     if config.premium then
-        local mx = atab:AddSection({ Name = "Premium Version" })
+        local mx = atab:AddSection({ Name = "Auto Max" })
         ui.max_status = mx:AddLabel("\u{25CF} Idle")
         ui.max_options = mx:AddDropdown({
             Name = "Auto Max Options", Options = config.progress.max_names,
