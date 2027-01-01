@@ -20661,17 +20661,36 @@ function misc.start_gatling_skin()
     gatling_skin_started = true
     task.spawn(function()
         local core = game:GetService("CoreGui")
-        local gui, title_label
+        local gui, title_label, smart_window
         while true do
-            local candidate = core:FindFirstChild("Luna UI")
-            if candidate then
-                for _, d in ipairs(candidate:GetDescendants()) do
-                    if (d:IsA("TextLabel") or d:IsA("TextButton"))
-                        and (d.Text:find("The Railgun", 1, true) or d.Text:find("nosleep.gg Railgun", 1, true)) then
-                        gui, title_label = candidate, d
-                        break
+            local roots = { core }
+            local get_hui = api("gethui")
+            if get_hui then
+                local ok, hui = pcall(get_hui)
+                if ok and typeof(hui) == "Instance" and hui ~= core then roots[#roots + 1] = hui end
+            end
+            for _, root in ipairs(roots) do
+                for _, candidate in ipairs(root:GetDescendants()) do
+                    if candidate:IsA("ScreenGui") and candidate.Name:lower():find("luna", 1, true) then
+                        local smart = candidate:FindFirstChild("SmartWindow")
+                        if smart and smart:IsA("GuiObject") then
+                            gui, smart_window = candidate, smart
+                            local title_bar = smart:FindFirstChild("Title")
+                            title_label = title_bar and title_bar:FindFirstChild("Title")
+                            if not title_label or not title_label:IsA("TextLabel") then
+                                for _, d in ipairs(smart:GetDescendants()) do
+                                    local ok, value = pcall(function() return d.Text end)
+                                    if ok and type(value) == "string" and value:find("Railgun", 1, true) then
+                                        title_label = d
+                                        break
+                                    end
+                                end
+                            end
+                            break
+                        end
                     end
                 end
+                if gui then break end
             end
             if gui then break end
             task.wait(0.5)
@@ -20692,31 +20711,80 @@ function misc.start_gatling_skin()
             for _, v in pairs(palette) do if c == v then return true end end
             return false
         end
+        local function safe_color(c)
+            return Color3.new(math.clamp(c.R, 0, 1), math.clamp(c.G, 0, 1), math.clamp(c.B, 0, 1))
+        end
         local function recolour(c)
             if is_ours(c) then return c end
-            local _, saturation, value = c:ToHSV()
+            local safe = safe_color(c)
+            local _, saturation, value = safe:ToHSV()
             if saturation > 0.30 and value > 0.30 then return palette.blue end
             if value < 0.09 then return palette.bg end
             if value < 0.17 then return palette.panel end
             if value < 0.30 then return palette.raised end
-            return c
+            return safe
         end
         local connections = {}
         local icon_sheet = load_embedded("nosleep-railgun-icons.png", RAILGUN_ICONS_B64)
-        local window_root = title_label
+        if not icon_sheet then warn("[nosleep] Railgun icons: getcustomasset/writefile unavailable") end
+        local window_root = smart_window or title_label
         while window_root and window_root ~= gui do
             if window_root:IsA("GuiObject") and window_root.AbsoluteSize.X >= 500
                 and window_root.AbsoluteSize.Y >= 300 then break end
             window_root = window_root.Parent
         end
         if window_root == gui then window_root = nil end
+        if not window_root then
+            for _, d in ipairs(gui:GetDescendants()) do
+                if d:IsA("GuiObject") and d.AbsoluteSize.X >= 500 and d.AbsoluteSize.Y >= 300 then
+                    if not window_root or d.AbsoluteSize.X * d.AbsoluteSize.Y > window_root.AbsoluteSize.X * window_root.AbsoluteSize.Y then
+                        window_root = d
+                    end
+                end
+            end
+        end
+        print("[nosleep] Railgun UI found: " .. gui:GetFullName()
+            .. " title=" .. tostring(title_label and title_label:GetFullName() or "missing")
+            .. " root=" .. tostring(window_root and window_root:GetFullName() or "missing"))
         local function rename_title()
-            if title_label and title_label.Parent and title_label.Text ~= "nosleep.gg Railgun" then
-                title_label.Text = "nosleep.gg Railgun"
+            if title_label and title_label.Parent and title_label.Text ~= "NoSleepRailgun" then
+                title_label.Text = "NoSleepRailgun"
             end
         end
         rename_title()
-        connections[#connections + 1] = title_label:GetPropertyChangedSignal("Text"):Connect(rename_title)
+        if title_label then
+            connections[#connections + 1] = title_label:GetPropertyChangedSignal("Text"):Connect(rename_title)
+        end
+        local title_bar = smart_window:FindFirstChild("Title")
+        if title_bar and title_bar:IsA("GuiObject") then
+            local main_gui = ui.window and ui.window.Root and ui.window:Root()
+            local main_root = main_gui and main_gui:FindFirstChild("Window")
+            local logo_source
+            if main_root then
+                for _, d in ipairs(main_root:GetDescendants()) do
+                    if d:IsA("Frame") and d.Size.X.Offset == 28 and d.Size.Y.Offset == 28
+                        and d.Position.X.Offset == 17 and #d:GetChildren() >= 3 then
+                        logo_source = d
+                        break
+                    end
+                end
+            end
+            if logo_source and not title_bar:FindFirstChild("NosleepRailgunLogo") then
+                local logo = logo_source:Clone()
+                logo.Name = "NosleepRailgunLogo"
+                logo.Position = UDim2.new(0, 15, 0.5, -14)
+                logo.Size = UDim2.fromOffset(28, 28)
+                logo.Parent = title_bar
+            end
+            if title_label and title_label:IsA("GuiObject") then
+                title_label.Position = UDim2.new(0, 54, 0, 0)
+                title_label.Size = UDim2.new(1, -130, 1, 0)
+                title_label.TextXAlignment = Enum.TextXAlignment.Left
+                title_label.Font = Enum.Font.GothamBold
+                title_label.TextSize = 15
+                title_label.TextColor3 = palette.white
+            end
+        end
         for _, d in ipairs(gui:GetDescendants()) do
             if (d:IsA("TextLabel") or d:IsA("TextButton"))
                 and d ~= title_label and d.Text:find("Improved by N", 1, true) then
@@ -20739,7 +20807,10 @@ function misc.start_gatling_skin()
                 end
             end
             table.sort(choices, function(a, b) return a.AbsolutePosition.Y < b.AbsolutePosition.Y end)
-            if #choices < 2 or choices[2].AbsolutePosition.Y - choices[1].AbsolutePosition.Y < 25 then return end
+            if #choices < 2 or choices[2].AbsolutePosition.Y - choices[1].AbsolutePosition.Y < 25 then
+                warn("[nosleep] Railgun sidebar buttons not found: " .. tostring(#choices))
+                return
+            end
             for i = 1, 2 do
                 local button = choices[i]
                 if button:IsA("ImageButton") then button.ImageTransparency = 1 end
@@ -20762,6 +20833,7 @@ function misc.start_gatling_skin()
                 icon.Parent = button
             end
             icons_applied = true
+            print("[nosleep] Railgun sidebar icons applied")
         end
         task.defer(apply_sidebar_icons)
         task.delay(1, apply_sidebar_icons)
@@ -20771,6 +20843,10 @@ function misc.start_gatling_skin()
             if not alive or watched[d] then return end
             watched[d] = true
             if d:IsA("GuiObject") then
+                if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and d ~= title_label then
+                    d.Font = Enum.Font.Gotham
+                    if d.TextSize > 13 then d.TextSize = 13 end
+                end
                 local function paint_background()
                     local c = recolour(d.BackgroundColor3)
                     if d.BackgroundColor3 ~= c then d.BackgroundColor3 = c end
@@ -20791,7 +20867,7 @@ function misc.start_gatling_skin()
                     local points, changed = {}, false
                     for _, point in ipairs(d.Color.Keypoints) do
                         local c = recolour(point.Value)
-                        local _, saturation, value = point.Value:ToHSV()
+                        local _, saturation, value = safe_color(point.Value):ToHSV()
                         if saturation > 0.30 and value > 0.30 and point.Time > 0.5 then
                             c = palette.blue_light
                         end
