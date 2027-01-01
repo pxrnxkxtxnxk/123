@@ -149,6 +149,9 @@ local UI_RU = {
     ["Stops after earning this amount; leave blank for no limit."] = "Остановится после этой суммы; пусто — без лимита.",
     ["Start Currency Farm"] = "Начать фарм валюты",
     ["Farms the picked currency, match after match."] = "Фармит выбранную валюту матч за матчем.",
+    ["Return to Private Lobby"] = "Возвращаться в приватное лобби",
+    ["For Premium Coins only: use Back to Lobby instead of Play Again. Leave off for VIP or Gems."] =
+        "Только для премиум-монет: выходить в лобби вместо Play Again. Для VIP и гемов оставь выключенным.",
     ["Strategy name"] = "Название стратегии", ["Recorder"] = "Запись",
     ["Records actions in the match and saves them as a strategy."] = "Записывает действия в матче и сохраняет стратегию.",
     ["Open Inventory"] = "Открыть инвентарь", ["Pops up the tower inventory mid-recording."] = "Открывает инвентарь башен во время записи.",
@@ -2965,6 +2968,7 @@ end
 local state = { status = "Idle", note = "", selected = nil, enabled = false, restart = false, restart_match = true, modifiers = {},
     progress_mode = "None", progress_on = false, ui_language = "ru", gui_dark = false, gui_blur = false,
     gui_particles = false, gui_particle_style = "Snow", gui_nosleepboy = true, gui_railgun_window = true,
+    cur_private_lobby = false,
                 editing = nil, pending_delete = nil, pending_at = 0 }
 
 -- ---------------------------------------------------------------------------
@@ -6404,6 +6408,7 @@ local function save_settings()
             auto_sell = state.auto_sell, sell_target = state.sell_target, sell_wave = state.sell_wave,
             timescale = state.timescale, auto_dj = state.auto_dj, auto_mercenary = state.auto_mercenary,
             auto_load = state.auto_load ~= false, cur_on = state.cur_on, cur_kind = state.cur_kind, cur_limits = state.cur_limits,
+            cur_private_lobby = state.cur_private_lobby,
             auto_chain = state.auto_chain, auto_caravan = state.auto_caravan,
             arcade_on = state.arcade_on, arcade_mode = state.arcade_mode,
             spoof_on = state.spoof_on, spoof_name = state.spoof_name,
@@ -6481,6 +6486,7 @@ local function load_settings()
     state.auto_dj = data.auto_dj == true
     state.auto_load = data.auto_load ~= false   -- on unless turned off
     state.cur_on = data.cur_on == true
+    state.cur_private_lobby = data.cur_private_lobby == true
     state.cur_kind = (data.cur_kind == "Coins" or data.cur_kind == "Premium Coins") and data.cur_kind or "Gems"
     state.cur_limits = {}
     if type(data.cur_limits) == "table" then
@@ -22480,6 +22486,9 @@ end
 function misc.restart_farm()
     local p = misc.progress
     if not state.restart_match or p.restart_failed or not misc.is_soldier_farm(p.farm_strat) then return false end
+    -- Premium Coins can return to the private lobby for the next map selection.
+    -- Gems and all other farms keep their existing restart/rematch path.
+    if misc.premium_coins_on() and state.cur_private_lobby then return false end
     p.restarting = true
     task.wait(1)                     -- the rewards of the match are counted first
     local ok, done = pcall(function()
@@ -28549,6 +28558,14 @@ local function build_ui(UI)
             end
             save_settings()
             if v then say((queue_self():gsub("^teleports:", "Auto load:"))) end
+        end,
+    })
+    cur:AddToggle({
+        Name = "Return to Private Lobby", Default = state.cur_private_lobby == true,
+        Description = "For Premium Coins only: use Back to Lobby instead of Play Again. Leave off for VIP or Gems.",
+        Callback = function(v)
+            state.cur_private_lobby = v
+            save_settings()
         end,
     })
 
