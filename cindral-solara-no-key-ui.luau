@@ -20957,22 +20957,33 @@ function misc.start_gatling_skin()
                 rail_mini.Visible = false
                 rail_mini.Parent = gui
             end
-            local expanded_size, expanded_clip = window_root.Size, window_root.ClipsDescendants
-            if window_root.AbsoluteSize.Y < 120 then
-                expanded_size = UDim2.fromOffset(math.max(620, window_root.AbsoluteSize.X), 425)
-            end
+            local hidden_backdrops = {}
             local function minimize_railgun()
                 if not rail_mini then return end
-                if window_root.AbsoluteSize.Y >= 120 then expanded_size = window_root.Size end
+                hidden_backdrops = {}
+                local p, s = window_root.AbsolutePosition, window_root.AbsoluteSize
+                for _, d in ipairs(gui:GetDescendants()) do
+                    if d:IsA("GuiObject") and d.Visible and d ~= window_root
+                        and not d:IsDescendantOf(window_root) and not window_root:IsDescendantOf(d)
+                        and d ~= rail_mini and not d.Name:find("^NosleepRailgun") then
+                        local q, z = d.AbsolutePosition, d.AbsoluteSize
+                        if z.X >= 400 and z.Y >= 200
+                            and math.abs(q.X - p.X) < 160 and math.abs(q.Y - p.Y) < 160
+                            and z.X <= s.X + 300 and z.Y <= s.Y + 300 then
+                            hidden_backdrops[#hidden_backdrops + 1] = d
+                            d.Visible = false
+                        end
+                    end
+                end
                 window_root.Visible = false
                 rail_mini.Visible = true
             end
             local function restore_railgun()
-                window_root.Size = expanded_size
-                window_root.ClipsDescendants = expanded_clip
-                local elements = window_root:FindFirstChild("Elements")
-                if elements and elements:IsA("GuiObject") then elements.Visible = true end
                 window_root.Visible = true
+                for _, d in ipairs(hidden_backdrops) do
+                    if d.Parent then d.Visible = true end
+                end
+                hidden_backdrops = {}
                 if rail_mini then rail_mini.Visible = false end
             end
             if rail_mini then
@@ -21003,12 +21014,6 @@ function misc.start_gatling_skin()
                         if not moved then restore_railgun() end
                     end
                 end)
-                connections[#connections + 1] = window_root:GetPropertyChangedSignal("Size"):Connect(function()
-                    if window_root.Visible and window_root.AbsoluteSize.Y < 120 then
-                        task.defer(minimize_railgun)
-                    end
-                end)
-                if window_root.AbsoluteSize.Y < 120 then task.defer(minimize_railgun) end
             end
             local origin = window_root.AbsolutePosition
             local right = origin.X + window_root.AbsoluteSize.X
@@ -21067,7 +21072,7 @@ function misc.start_gatling_skin()
                 for i, button in ipairs(controls) do
                     button.Parent = window_root -- bypass the external header's layout
                     button.AnchorPoint = Vector2.new(1, 0)
-                    button.Position = UDim2.new(1, i == 1 and -42 or -12, 0, (header_y - 24) / 2)
+                    button.Position = UDim2.new(1, i == 1 and -42 or -12, 0, (header_y - 24) / 2 + 5)
                     button.Size = UDim2.fromOffset(24, 24)
                     button.BackgroundColor3 = palette.raised
                     button.BackgroundTransparency = 0
@@ -21089,7 +21094,7 @@ function misc.start_gatling_skin()
                 local min = Instance.new("TextButton")
                 min.Name = "NosleepRailgunMinimize"
                 min.AnchorPoint = Vector2.new(1, 0)
-                min.Position = UDim2.new(1, -72, 0, (header_y - 24) / 2)
+                min.Position = UDim2.new(1, -72, 0, (header_y - 24) / 2 + 5)
                 min.Size = UDim2.fromOffset(24, 24)
                 min.BackgroundColor3 = palette.raised
                 min.AutoButtonColor = false
@@ -21151,7 +21156,25 @@ function misc.start_gatling_skin()
             outer_stroke.Thickness = 8
             outer_stroke.Transparency = 0.88
             outer_stroke.Parent = glow_outer
+            local edge = Instance.new("Frame")
+            edge.Name = "NosleepRailgunBrightEdge"
+            edge.BackgroundTransparency = 1
+            edge.Active = false
+            edge.ZIndex = window_root.ZIndex + 10
+            edge.Parent = gui
+            local edge_corner = Instance.new("UICorner")
+            edge_corner.CornerRadius = UDim.new(0, 14)
+            edge_corner.Parent = edge
+            local edge_stroke = Instance.new("UIStroke")
+            edge_stroke.Color = palette.white
+            edge_stroke.Thickness = 2
+            edge_stroke.Transparency = 0
+            edge_stroke.Parent = edge
             local function sync_glow()
+                edge.AnchorPoint = window_root.AnchorPoint
+                edge.Position = window_root.Position
+                edge.Size = window_root.Size
+                edge.Visible = window_root.Visible
                 glow.AnchorPoint = window_root.AnchorPoint
                 glow.Position = UDim2.new(window_root.Position.X.Scale,
                     window_root.Position.X.Offset - 4 + 8 * window_root.AnchorPoint.X,
