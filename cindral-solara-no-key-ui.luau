@@ -20699,11 +20699,13 @@ function misc.start_gatling_skin()
         misc.refresh_gatling_window()
 
         local palette = {
-            bg = Color3.fromRGB(13, 14, 23),
-            panel = Color3.fromRGB(20, 22, 34),
-            raised = Color3.fromRGB(29, 33, 49),
-            stroke = Color3.fromRGB(55, 66, 94),
-            blue = Color3.fromRGB(80, 113, 245),
+            bg = Color3.fromRGB(10, 11, 18),
+            panel = Color3.fromRGB(16, 17, 26),
+            raised = Color3.fromRGB(28, 29, 42),
+            stroke = Color3.fromRGB(41, 43, 61),
+            dim = Color3.fromRGB(139, 145, 166),
+            accent_dim = Color3.fromRGB(104, 113, 140),
+            blue = Color3.fromRGB(88, 125, 255),
             blue_light = Color3.fromRGB(125, 151, 255),
             white = Color3.fromRGB(245, 248, 255),
         }
@@ -20769,12 +20771,17 @@ function misc.start_gatling_skin()
                     end
                 end
             end
-            if logo_source and not title_bar:FindFirstChild("NosleepRailgunLogo") then
-                local logo = logo_source:Clone()
+            local logo = title_bar:FindFirstChild("NosleepRailgunLogo")
+                or smart_window:FindFirstChild("NosleepRailgunLogo")
+            if not logo and logo_source then
+                logo = logo_source:Clone()
                 logo.Name = "NosleepRailgunLogo"
-                logo.Position = UDim2.new(0, 15, 0.5, -14)
+            end
+            if logo then
+                -- Title has a UIListLayout; parent the logo to SmartWindow so it stays left.
+                logo.Parent = smart_window
+                logo.Position = UDim2.fromOffset(15, 9)
                 logo.Size = UDim2.fromOffset(28, 28)
-                logo.Parent = title_bar
             end
             if title_label and title_label:IsA("GuiObject") then
                 title_label.Position = UDim2.new(0, 54, 0, 0)
@@ -20838,7 +20845,51 @@ function misc.start_gatling_skin()
         task.defer(apply_sidebar_icons)
         task.delay(1, apply_sidebar_icons)
         local watched = setmetatable({}, { __mode = "k" })
+        local styled_toggles = setmetatable({}, { __mode = "k" })
         local alive = true
+        local function style_toggle_row(row)
+            if not row or not row:IsA("Frame") or not row.Name:match(" %- Toggle$")
+                or styled_toggles[row] then return end
+            local box = row:FindFirstChild("toggle")
+            local knob = box and box:FindFirstChild("val")
+            if not box or not box:IsA("Frame") or not knob or not knob:IsA("Frame") then return end
+            styled_toggles[row] = true
+            for _, d in ipairs(box:GetDescendants()) do
+                if d:IsA("UIGradient") then d.Enabled = false end
+            end
+            local box_corner = box:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+            box_corner.CornerRadius = UDim.new(0, 9)
+            box_corner.Parent = box
+            local knob_corner = knob:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+            knob_corner.CornerRadius = UDim.new(0, 7)
+            knob_corner.Parent = knob
+            local busy = false
+            local function paint_toggle()
+                if busy or not row.Parent then return end
+                busy = true
+                local on = knob.Position.X.Scale > 0.5
+                box.AnchorPoint = Vector2.new(1, 0.5)
+                box.Position = UDim2.new(1, -10, 0.5, 0)
+                box.Size = UDim2.fromOffset(36, 18)
+                box.BackgroundTransparency = 0
+                box.BorderSizePixel = 0
+                box.BackgroundColor3 = on and palette.blue or palette.raised
+                knob.AnchorPoint = Vector2.new(0, 0.5)
+                knob.Size = UDim2.fromOffset(14, 14)
+                knob.Position = on and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+                knob.BackgroundTransparency = 0
+                knob.BorderSizePixel = 0
+                knob.BackgroundColor3 = on and palette.white or palette.accent_dim
+                busy = false
+            end
+            paint_toggle()
+            connections[#connections + 1] = knob:GetPropertyChangedSignal("Position"):Connect(function()
+                task.defer(paint_toggle)
+            end)
+            connections[#connections + 1] = box:GetPropertyChangedSignal("Size"):Connect(function()
+                task.defer(paint_toggle)
+            end)
+        end
         local function skin(d)
             if not alive or watched[d] then return end
             watched[d] = true
@@ -20881,8 +20932,118 @@ function misc.start_gatling_skin()
             end
         end
         for _, d in ipairs(gui:GetDescendants()) do pcall(skin, d) end
+        for _, d in ipairs(smart_window:GetDescendants()) do style_toggle_row(d) end
         if window_root then
+            local origin = window_root.AbsolutePosition
+            local right = origin.X + window_root.AbsoluteSize.X
+            local header_controls, by_x = {}, {}
+            for _, d in ipairs(window_root:GetDescendants()) do
+                if d:IsA("GuiObject") and d.Visible then
+                    local p, s = d.AbsolutePosition, d.AbsoluteSize
+                    local x = math.floor(p.X + 0.5)
+                    if p.X >= right - 100 and p.X < right - 5
+                        and p.Y >= origin.Y and p.Y <= origin.Y + 55
+                        and s.X >= 20 and s.X <= 40 and s.Y >= 20 and s.Y <= 40 then
+                        local old = by_x[x]
+                        if not old or (d:IsA("GuiButton") and not old:IsA("GuiButton")) then by_x[x] = d end
+                    end
+                end
+            end
+            for _, d in pairs(by_x) do header_controls[#header_controls + 1] = d end
+            table.sort(header_controls, function(a, b) return a.AbsolutePosition.X < b.AbsolutePosition.X end)
+            if #header_controls >= 2 then
+                local controls = { header_controls[#header_controls - 1], header_controls[#header_controls] }
+                print("[nosleep] Railgun header controls: " .. controls[1]:GetFullName()
+                    .. " / " .. controls[2]:GetFullName())
+                local header_y = title_bar and title_bar.AbsoluteSize.Y or 44
+                local function glyph(parent, kind)
+                    if kind == "max" then
+                        local square = Instance.new("Frame")
+                        square.Name = "NosleepGlyph"
+                        square.BackgroundTransparency = 1
+                        square.AnchorPoint = Vector2.new(0.5, 0.5)
+                        square.Position = UDim2.fromScale(0.5, 0.5)
+                        square.Size = UDim2.fromOffset(10, 10)
+                        square.ZIndex = parent.ZIndex + 1
+                        square.Parent = parent
+                        local corner = Instance.new("UICorner")
+                        corner.CornerRadius = UDim.new(0, 2)
+                        corner.Parent = square
+                        local outline = Instance.new("UIStroke")
+                        outline.Color = palette.dim
+                        outline.Thickness = 1.5
+                        outline.Parent = square
+                    else
+                        for _, angle in ipairs({ 45, -45 }) do
+                            local bar = Instance.new("Frame")
+                            bar.Name = "NosleepGlyph"
+                            bar.AnchorPoint = Vector2.new(0.5, 0.5)
+                            bar.Position = UDim2.fromScale(0.5, 0.5)
+                            bar.Size = UDim2.fromOffset(13, 2)
+                            bar.Rotation = angle
+                            bar.BorderSizePixel = 0
+                            bar.BackgroundColor3 = palette.dim
+                            bar.ZIndex = parent.ZIndex + 1
+                            bar.Parent = parent
+                        end
+                    end
+                end
+                for i, button in ipairs(controls) do
+                    button.Parent = window_root -- bypass the external header's layout
+                    button.AnchorPoint = Vector2.new(1, 0)
+                    button.Position = UDim2.new(1, i == 1 and -42 or -12, 0, (header_y - 24) / 2)
+                    button.Size = UDim2.fromOffset(24, 24)
+                    button.BackgroundColor3 = palette.raised
+                    button.BackgroundTransparency = 0
+                    button.BorderSizePixel = 0
+                    if button:IsA("TextButton") then button.TextTransparency = 1 end
+                    if button:IsA("ImageButton") then button.ImageTransparency = 1 end
+                    for _, child in ipairs(button:GetDescendants()) do
+                        if child:IsA("GuiObject") then
+                            child.BackgroundTransparency = 1
+                            if child:IsA("TextLabel") or child:IsA("TextButton") then child.TextTransparency = 1 end
+                            if child:IsA("ImageLabel") or child:IsA("ImageButton") then child.ImageTransparency = 1 end
+                        end
+                    end
+                    local corner = button:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+                    corner.CornerRadius = UDim.new(0, 5)
+                    corner.Parent = button
+                    glyph(button, i == 1 and "max" or "close")
+                end
+                local min = Instance.new("TextButton")
+                min.Name = "NosleepRailgunMinimize"
+                min.AnchorPoint = Vector2.new(1, 0)
+                min.Position = UDim2.new(1, -72, 0, (header_y - 24) / 2)
+                min.Size = UDim2.fromOffset(24, 24)
+                min.BackgroundColor3 = palette.raised
+                min.AutoButtonColor = false
+                min.Text = ""
+                min.Parent = window_root
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, 5)
+                corner.Parent = min
+                local bar = Instance.new("Frame")
+                bar.AnchorPoint = Vector2.new(0.5, 0.5)
+                bar.Position = UDim2.fromScale(0.5, 0.5)
+                bar.Size = UDim2.fromOffset(10, 2)
+                bar.BackgroundColor3 = palette.dim
+                bar.BorderSizePixel = 0
+                bar.Parent = min
+                local expanded_size, expanded_clip = window_root.Size, window_root.ClipsDescendants
+                local collapsed = false
+                connections[#connections + 1] = min.MouseButton1Click:Connect(function()
+                    collapsed = not collapsed
+                    window_root.ClipsDescendants = collapsed or expanded_clip
+                    window_root.Size = collapsed
+                        and UDim2.new(expanded_size.X.Scale, expanded_size.X.Offset, 0, header_y)
+                        or expanded_size
+                end)
+            else
+                warn("[nosleep] Railgun header controls not found: " .. tostring(#header_controls))
+            end
             window_root.BackgroundColor3 = palette.bg
+            local root_corner = window_root:FindFirstChildOfClass("UICorner")
+            if root_corner then root_corner.CornerRadius = UDim.new(0, 14) end
             local border = window_root:FindFirstChild("NosleepRailgunBorder")
             if not border then
                 border = Instance.new("UIStroke")
@@ -20904,20 +21065,45 @@ function misc.start_gatling_skin()
             local glow_stroke = Instance.new("UIStroke")
             glow_stroke.Color = palette.white
             glow_stroke.Thickness = 7
-            glow_stroke.Transparency = 0.72
+            glow_stroke.Transparency = 0.68
             glow_stroke.Parent = glow
+            local glow_outer = Instance.new("Frame")
+            glow_outer.Name = "NosleepRailgunGlowOuter"
+            glow_outer.BackgroundTransparency = 1
+            glow_outer.BorderSizePixel = 0
+            glow_outer.ZIndex = glow.ZIndex
+            glow_outer.Parent = gui
+            local outer_corner = Instance.new("UICorner")
+            outer_corner.CornerRadius = UDim.new(0, 18)
+            outer_corner.Parent = glow_outer
+            local outer_stroke = Instance.new("UIStroke")
+            outer_stroke.Color = palette.white
+            outer_stroke.Thickness = 8
+            outer_stroke.Transparency = 0.88
+            outer_stroke.Parent = glow_outer
             local function sync_glow()
                 glow.AnchorPoint = window_root.AnchorPoint
-                glow.Position = window_root.Position
+                glow.Position = UDim2.new(window_root.Position.X.Scale,
+                    window_root.Position.X.Offset - 4 + 8 * window_root.AnchorPoint.X,
+                    window_root.Position.Y.Scale,
+                    window_root.Position.Y.Offset - 4 + 8 * window_root.AnchorPoint.Y)
                 glow.Size = UDim2.new(window_root.Size.X.Scale, window_root.Size.X.Offset + 8,
                     window_root.Size.Y.Scale, window_root.Size.Y.Offset + 8)
                 glow.Visible = window_root.Visible
+                glow_outer.AnchorPoint = window_root.AnchorPoint
+                glow_outer.Position = UDim2.new(window_root.Position.X.Scale,
+                    window_root.Position.X.Offset - 6 + 12 * window_root.AnchorPoint.X,
+                    window_root.Position.Y.Scale,
+                    window_root.Position.Y.Offset - 6 + 12 * window_root.AnchorPoint.Y)
+                glow_outer.Size = UDim2.new(window_root.Size.X.Scale, window_root.Size.X.Offset + 12,
+                    window_root.Size.Y.Scale, window_root.Size.Y.Offset + 12)
+                glow_outer.Visible = window_root.Visible
             end
             sync_glow()
             for _, prop in ipairs({ "Position", "Size", "Visible" }) do
                 connections[#connections + 1] = window_root:GetPropertyChangedSignal(prop):Connect(sync_glow)
             end
-            local origin = window_root.AbsolutePosition
+            origin = window_root.AbsolutePosition
             for _, d in ipairs(window_root:GetDescendants()) do
                 if d:IsA("GuiObject") and d ~= window_root then
                     local x = d.AbsolutePosition.X - origin.X
@@ -20932,7 +21118,13 @@ function misc.start_gatling_skin()
             end
         end
         connections[#connections + 1] = gui.DescendantAdded:Connect(function(d)
-            task.defer(function() if alive then pcall(skin, d) end end)
+            task.defer(function()
+                if alive then
+                    pcall(skin, d)
+                    pcall(style_toggle_row, d)
+                    pcall(style_toggle_row, d.Parent)
+                end
+            end)
         end)
         gui.Destroying:Connect(function()
             alive = false
