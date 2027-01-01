@@ -20662,11 +20662,12 @@ function misc.start_gatling_skin()
     task.spawn(function()
         local core = game:GetService("CoreGui")
         local gui, title_label
-        for _ = 1, 80 do
+        while true do
             local candidate = core:FindFirstChild("Luna UI")
             if candidate then
                 for _, d in ipairs(candidate:GetDescendants()) do
-                    if d:IsA("TextLabel") and d.Text:find("The Railgun", 1, true) then
+                    if (d:IsA("TextLabel") or d:IsA("TextButton"))
+                        and (d.Text:find("The Railgun", 1, true) or d.Text:find("nosleep.gg Railgun", 1, true)) then
                         gui, title_label = candidate, d
                         break
                     end
@@ -20675,7 +20676,6 @@ function misc.start_gatling_skin()
             if gui then break end
             task.wait(0.5)
         end
-        if not gui then return end
         misc.gatling_gui = gui
         misc.refresh_gatling_window()
 
@@ -20686,6 +20686,7 @@ function misc.start_gatling_skin()
             stroke = Color3.fromRGB(55, 66, 94),
             blue = Color3.fromRGB(80, 113, 245),
             blue_light = Color3.fromRGB(125, 151, 255),
+            white = Color3.fromRGB(245, 248, 255),
         }
         local function is_ours(c)
             for _, v in pairs(palette) do if c == v then return true end end
@@ -20717,7 +20718,8 @@ function misc.start_gatling_skin()
         rename_title()
         connections[#connections + 1] = title_label:GetPropertyChangedSignal("Text"):Connect(rename_title)
         for _, d in ipairs(gui:GetDescendants()) do
-            if d:IsA("TextLabel") and d ~= title_label and d.Text:find("Improved by N", 1, true) then
+            if (d:IsA("TextLabel") or d:IsA("TextButton"))
+                and d ~= title_label and d.Text:find("Improved by N", 1, true) then
                 d.Visible = false
             end
         end
@@ -20803,6 +20805,56 @@ function misc.start_gatling_skin()
             end
         end
         for _, d in ipairs(gui:GetDescendants()) do pcall(skin, d) end
+        if window_root then
+            window_root.BackgroundColor3 = palette.bg
+            local border = window_root:FindFirstChild("NosleepRailgunBorder")
+            if not border then
+                border = Instance.new("UIStroke")
+                border.Name = "NosleepRailgunBorder"
+                border.Color = palette.white
+                border.Thickness = 2
+                border.Transparency = 0
+                border.Parent = window_root
+            end
+            local glow = Instance.new("Frame")
+            glow.Name = "NosleepRailgunGlow"
+            glow.BackgroundTransparency = 1
+            glow.BorderSizePixel = 0
+            glow.ZIndex = math.max(1, window_root.ZIndex - 1)
+            glow.Parent = gui
+            local glow_corner = Instance.new("UICorner")
+            glow_corner.CornerRadius = UDim.new(0, 12)
+            glow_corner.Parent = glow
+            local glow_stroke = Instance.new("UIStroke")
+            glow_stroke.Color = palette.white
+            glow_stroke.Thickness = 7
+            glow_stroke.Transparency = 0.72
+            glow_stroke.Parent = glow
+            local function sync_glow()
+                glow.AnchorPoint = window_root.AnchorPoint
+                glow.Position = window_root.Position
+                glow.Size = UDim2.new(window_root.Size.X.Scale, window_root.Size.X.Offset + 8,
+                    window_root.Size.Y.Scale, window_root.Size.Y.Offset + 8)
+                glow.Visible = window_root.Visible
+            end
+            sync_glow()
+            for _, prop in ipairs({ "Position", "Size", "Visible" }) do
+                connections[#connections + 1] = window_root:GetPropertyChangedSignal(prop):Connect(sync_glow)
+            end
+            local origin = window_root.AbsolutePosition
+            for _, d in ipairs(window_root:GetDescendants()) do
+                if d:IsA("GuiObject") and d ~= window_root then
+                    local x = d.AbsolutePosition.X - origin.X
+                    local y = d.AbsolutePosition.Y - origin.Y
+                    local w, h = d.AbsoluteSize.X, d.AbsoluteSize.Y
+                    if x >= -2 and x <= 8 and y >= 35 and y <= 95 and w >= 45 and w <= 90 and h >= 250 then
+                        d.BackgroundColor3 = palette.panel
+                    elseif x >= -2 and x <= 8 and y >= -2 and y <= 8 and w >= 500 and h >= 35 and h <= 70 then
+                        d.BackgroundColor3 = palette.panel
+                    end
+                end
+            end
+        end
         connections[#connections + 1] = gui.DescendantAdded:Connect(function(d)
             task.defer(function() if alive then pcall(skin, d) end end)
         end)
@@ -20817,7 +20869,10 @@ end
 local gatling_started = false
 function misc.run_gatling()
     local g = exec_genv()
-    if g and g.cindral_gatling == game.JobId then return false, "already running on this server" end
+    if g and g.cindral_gatling == game.JobId then
+        misc.start_gatling_skin()
+        return false, "already running on this server"
+    end
     local load = api("loadstring") or loadstring
     if not load then return false, "executor has no loadstring" end
     -- claimed before the download, so another copy of Cindral cannot start it too
@@ -28711,6 +28766,7 @@ misc.start_utilities()
 misc.start_auto_modifiers()
 misc.start_auto_skip()
 misc.start_auto_ready()
+misc.start_gatling_skin() -- also styles a Railgun window left by an earlier injection
 misc.start_auto_gatling()
 misc.start_auto_sell()
 misc.start_timescale()
