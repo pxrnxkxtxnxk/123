@@ -21231,7 +21231,6 @@ local gatling_started = false
 function misc.run_gatling()
     local g = exec_genv()
     if g and g.cindral_gatling == game.JobId then
-        misc.start_gatling_skin()
         return false, "already running on this server"
     end
     local load = api("loadstring") or loadstring
@@ -21252,7 +21251,6 @@ function misc.run_gatling()
         local r_ok, rerr = pcall(fn)
         if not r_ok then say("Railgun script error: " .. tostring(rerr)) end
     end)
-    misc.start_gatling_skin()
     return true
 end
 
@@ -29138,7 +29136,6 @@ misc.start_utilities()
 misc.start_auto_modifiers()
 misc.start_auto_skip()
 misc.start_auto_ready()
-misc.start_gatling_skin() -- also styles a Railgun window left by an earlier injection
 misc.start_auto_gatling()
 misc.start_auto_sell()
 misc.start_timescale()
