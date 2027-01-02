@@ -18317,13 +18317,14 @@ end
 -- named Timescale; without one, it steps twice like the capture. After that it
 -- keeps the speed at 2x for the rest of the match.
 -- ---------------------------------------------------------------------------
-misc.ts = { started = false, done = false, target = "2x", max_steps = 4, noted = {}, steps = 0, hints = {} }
+misc.ts = { started = false, done = false, target = "2x", max_steps = 3, noted = {}, steps = 0, hints = {} }
 -- pure: "2x" / "x2" / "2.0x" / "1.5\u{D7}" -> "2x" / "2x" / "2x" / "1.5x"; the pause state -> "pause"
 function misc.speed_text(text)
     local t = tostring(text):gsub("<[^>]->", ""):gsub("%s", ""):lower():gsub("\u{D7}", "x")
     local n = tonumber(t:match("^(%d[%d%.]*)x$") or t:match("^x(%d[%d%.]*)$") or "")
     if n and n >= 1 and n <= 4 then return ("%gx"):format(n) end
-    if t:find("pause", 1, true) or t == "||" or t == "ii" then return "pause" end
+    if t:find("pause", 1, true) or t:find("пауза", 1, true)
+        or t == "0x" or t == "||" or t == "ii" then return "pause" end
     return nil
 end
 local function read_speed_text(d) return misc.speed_text(d.Text) end
@@ -18372,39 +18373,66 @@ function misc.apply_timescale()
     if unlocked == false then return false, "no Timescale Tickets left (or the game refused)" end
     task.wait(0.5)
     local label = misc.timescale_label()
+    misc.ts.confirmed_fast = false
     if label then
         local steps = 0
         while label ~= misc.ts.target and steps < misc.ts.max_steps do
             fire("event", "TicketsManager", "CycleTimeScale")
             steps = steps + 1
             task.wait(0.6)
-            label = misc.timescale_label()
-            if not label then break end
+            local next_label = misc.timescale_label()
+            if not next_label or next_label == label then
+                return true, "ticket unlocked; speed indicator did not update, stopped cycling"
+            end
+            label = next_label
         end
-        if label == misc.ts.target then return true, "game speed set to " .. label end
-        if not label then return true, ("ticket used, stepped %d times (speed label went away)"):format(steps) end
+        if label == misc.ts.target then
+            misc.ts.confirmed_fast = true
+            return true, "game speed set to " .. label
+        end
         return true, ("ticket used, but the speed shows %s after %d steps"):format(tostring(label), steps)
     end
-    for _ = 1, 2 do
-        fire("event", "TicketsManager", "CycleTimeScale")
-        task.wait(0.6)
+    local value = misc.speed_value()
+    if value == 0 then
+        fire("event", "TicketsManager", "CycleTimeScale") -- leave a confirmed pause
+        return true, "ticket unlocked; resumed from pause, speed not confirmed"
     end
-    return true, "ticket used and speed stepped twice (speed label not found to confirm 2x)"
+    if value and value > 1 then
+        misc.ts.confirmed_fast = true
+        return true, ("ticket unlocked; game reports %gx"):format(value)
+    end
+    return true, "ticket unlocked; speed indicator missing, kept current speed to avoid pause"
 end
 
 -- after the unlock: puts the speed back to 2x whenever the label shows anything
 -- else (the game, a menu or a misclick changed it). Steps only; no ticket spent.
 function misc.hold_timescale()
     local label = misc.timescale_label()
-    if not label or label == misc.ts.target then return end
+    if not label and misc.speed_value() == 0 then label = "pause" end
+    if not label then return end
+    if label == misc.ts.target then
+        misc.ts.confirmed_fast, misc.ts.hold_stalled = true, nil
+        return
+    end
+    if misc.ts.hold_stalled == label then return end
+    misc.ts.hold_stalled = nil
     local steps = 0
     while label and label ~= misc.ts.target and steps < misc.ts.max_steps do
         fire("event", "TicketsManager", "CycleTimeScale")
         steps = steps + 1
         task.wait(0.6)
-        label = misc.timescale_label()
+        local next_label = misc.timescale_label()
+        if not next_label and misc.speed_value() == 0 then next_label = "pause" end
+        if not next_label or next_label == label then
+            misc.ts.hold_stalled = label -- never cycle blindly on a frozen indicator
+            return
+        end
+        label = next_label
     end
-    if label == misc.ts.target then print("[cindral] timescale: back to 2x") end
+    if label == misc.ts.target then
+        misc.ts.confirmed_fast = true
+        print("[cindral] timescale: back to 2x")
+    end
 end
 
 -- pure: "1.5x" -> 1.5, "2x" -> 2; anything else (pause, nil) -> nil
@@ -18522,7 +18550,7 @@ function misc.start_speed_watch()
                     n, source = misc.SPEED_CYCLE[((misc.ts.base_step or 0) + misc.ts.steps) % 4], "speed button presses"
                     -- a miscounted pause must not stop the clock for good: the last speed goes on
                     if n == 0 then n = misc.ts.speed or 1 end
-                elseif state.timescale and misc.ts.unlocked then
+                elseif state.timescale and misc.ts.confirmed_fast then
                     n, source = 2, "set by Cindral"
                 end
                 misc.ts.paused = paused
@@ -18554,7 +18582,7 @@ end
 -- the match runs faster than 1x: by the speed label, or because Cindral set 2x
 misc.BUY_AHEAD = { At = true, Place = true, Upgrade = true, VoteSkip = true }
 function misc.fast_game()
-    return (misc.ts.speed or 1) > 1 or (state.timescale == true and misc.ts.unlocked == true)
+    return (misc.ts.speed or 1) > 1 or (state.timescale == true and misc.ts.confirmed_fast == true)
 end
 
 -- waits for a noted At time; returns at once when it is not for this wave, when the
@@ -18698,6 +18726,9 @@ function misc.start_game_clock()
                         -- the new round's pre-wave time starts now
                         c.wave_start, c.real_start = {}, nil
                         misc.ts.hints, misc.ts.hinted = {}, nil
+                        misc.ts.done, misc.ts.unlocked, misc.ts.confirmed_fast = false, false, false
+                        misc.ts.steps, misc.ts.base_step, misc.ts.hold_stalled = 0, nil, nil
+                        misc.ts.label_inst, misc.ts.last_label = nil, nil
                         if w == 0 then c.wave_start[0] = c.now end
                     end
                     c.last_wave = w
