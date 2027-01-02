@@ -21255,7 +21255,7 @@ function misc.start_railgun_brand()
                     and item.Position.X.Offset == 17 and #item:GetChildren() >= 3 then
                     local logo = item:Clone()
                     logo.Name = "NosleepRailgunLogo"
-                    logo.Position = UDim2.fromOffset(11, 12)
+                    logo.Position = UDim2.fromOffset(11, 10)
                     logo.Parent = smart -- the Title bar has a layout that moved it right
                     break
                 end
@@ -21267,6 +21267,40 @@ function misc.start_railgun_brand()
         border.Thickness = 2
         border.Transparency = 0
         border.Parent = smart
+        local function style_toggle(row)
+            if not row:IsA("Frame") or not row.Name:match(" %- Toggle$") then return end
+            local box = row:FindFirstChild("toggle")
+            local knob = box and box:FindFirstChild("val")
+            if not box or not box:IsA("Frame") or not knob or not knob:IsA("Frame") then return end
+            for _, item in ipairs(box:GetDescendants()) do
+                if item:IsA("UIGradient") then item.Enabled = false end
+            end
+            local painting = false
+            local function paint()
+                if painting or not row.Parent then return end
+                painting = true
+                local on = knob.Position.X.Scale > 0.5
+                box.BackgroundColor3 = on and Color3.fromRGB(88, 125, 255) or Color3.fromRGB(28, 29, 42)
+                knob.BackgroundColor3 = on and Color3.fromRGB(235, 241, 255) or Color3.fromRGB(104, 113, 140)
+                painting = false
+            end
+            paint()
+            knob:GetPropertyChangedSignal("Position"):Connect(paint)
+            box:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
+            knob:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
+        end
+        for _, item in ipairs(smart:GetDescendants()) do
+            if (item:IsA("TextLabel") or item:IsA("TextButton"))
+                and item ~= title and item.Text:find("Improved by N", 1, true) then
+                item.Visible = false
+            end
+            style_toggle(item)
+        end
+        smart.DescendantAdded:Connect(function(item)
+            if (item:IsA("TextLabel") or item:IsA("TextButton"))
+                and item.Text:find("Improved by N", 1, true) then item.Visible = false end
+            task.defer(style_toggle, item)
+        end)
     end)
 end
 function misc.run_gatling()
