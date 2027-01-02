@@ -21255,7 +21255,7 @@ function misc.start_railgun_brand()
                     and item.Position.X.Offset == 17 and #item:GetChildren() >= 3 then
                     local logo = item:Clone()
                     logo.Name = "NosleepRailgunLogo"
-                    logo.Position = UDim2.fromOffset(11, 10)
+                    logo.Position = UDim2.fromOffset(11, 8)
                     logo.Parent = smart -- the Title bar has a layout that moved it right
                     break
                 end
@@ -21267,6 +21267,33 @@ function misc.start_railgun_brand()
         border.Thickness = 2
         border.Transparency = 0
         border.Parent = smart
+        local function darken(c)
+            local h, s, v = c:ToHSV()
+            if s > 0.26 or v > 0.55 then return c end
+            return Color3.fromHSV(h, s, v * 0.68)
+        end
+        local function style_surface(item)
+            if item.Name == "NosleepRailgunLogo" or item:FindFirstAncestor("NosleepRailgunLogo") then return end
+            if item:IsA("GuiObject") and item.BackgroundTransparency < 1 then
+                item.BackgroundColor3 = darken(item.BackgroundColor3)
+            elseif item:IsA("UIGradient") and not item:FindFirstAncestorWhichIsA("UIStroke") then
+                local points = {}
+                for _, point in ipairs(item.Color.Keypoints) do
+                    points[#points + 1] = ColorSequenceKeypoint.new(point.Time, darken(point.Value))
+                end
+                item.Color = ColorSequence.new(points)
+            end
+        end
+        local slider_blue = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(71, 108, 237)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(105, 139, 255)),
+        })
+        local function style_slider(row)
+            if not row:IsA("Frame") or not row.Name:match(" %- Slider$") then return end
+            for _, item in ipairs(row:GetDescendants()) do
+                if item:IsA("UIGradient") then item.Color = slider_blue end
+            end
+        end
         local function style_toggle(row)
             if not row:IsA("Frame") or not row.Name:match(" %- Toggle$") then return end
             local box = row:FindFirstChild("toggle")
@@ -21290,16 +21317,19 @@ function misc.start_railgun_brand()
             knob:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
         end
         for _, item in ipairs(smart:GetDescendants()) do
+            style_surface(item)
             if (item:IsA("TextLabel") or item:IsA("TextButton"))
                 and item ~= title and item.Text:find("Improved by N", 1, true) then
                 item.Visible = false
             end
             style_toggle(item)
+            style_slider(item)
         end
         smart.DescendantAdded:Connect(function(item)
             if (item:IsA("TextLabel") or item:IsA("TextButton"))
                 and item.Text:find("Improved by N", 1, true) then item.Visible = false end
             task.defer(style_toggle, item)
+            task.defer(style_slider, item)
         end)
     end)
 end
