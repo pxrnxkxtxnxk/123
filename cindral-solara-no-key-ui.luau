@@ -21264,12 +21264,25 @@ function misc.start_railgun_brand()
         local core = game:GetService("CoreGui")
         local smart, title
         while not title do
-            local gui = core:FindFirstChild("Luna UI")
-            smart = gui and gui:FindFirstChild("SmartWindow")
-            local bar = smart and smart:FindFirstChild("Title")
-            title = bar and bar:FindFirstChild("Title")
+            local roots = { core }
+            local get_hui = api("gethui")
+            if get_hui then
+                local ok, hui = pcall(get_hui)
+                if ok and typeof(hui) == "Instance" and hui ~= core then
+                    roots[#roots + 1] = hui
+                end
+            end
+            for _, root in ipairs(roots) do
+                local gui = root:FindFirstChild("Luna UI", true)
+                smart = gui and gui:FindFirstChild("SmartWindow")
+                local bar = smart and smart:FindFirstChild("Title")
+                title = bar and bar:FindFirstChild("Title")
+                if title and title:IsA("TextLabel") then break end
+                smart, title = nil, nil
+            end
             if not title then task.wait(0.5) end
         end
+        print("[nosleep] Railgun UI found: " .. smart:GetFullName())
         if not title:IsA("TextLabel") or not smart:IsA("GuiObject") then return end
         local function set_title()
             if title.Parent and title.Text ~= "NoSleepRailgun" then title.Text = "NoSleepRailgun" end
